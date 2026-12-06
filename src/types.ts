@@ -4,6 +4,7 @@ export interface User {
   firstName: string;
   lastName: string;
   image?: string;
+  isDemo?: boolean;
 }
 
 export interface LoginCredentials {
@@ -31,4 +32,148 @@ export interface RecipeListResponse {
   total: number;
   skip: number;
   limit: number;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  description: string;
+  image: string;
+  category: string;
+  cuisine: string;
+  priceCents: number;
+  costCents?: number;
+  prepMinutes: number;
+  available: boolean;
+  featured: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  address: string;
+  neighborhood: string;
+  complement: string;
+  notes: string;
+  createdAt: string;
+}
+
+export type OrderStatus = 'new' | 'preparing' | 'ready' | 'out_for_delivery' | 'completed' | 'cancelled';
+export type Fulfillment = 'delivery' | 'pickup' | 'dine_in';
+export type PaymentMethod = 'pix' | 'cash' | 'credit' | 'debit';
+
+export interface OrderLine {
+  productId: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unitPriceCents: number;
+  unitCostCents?: number;
+  note: string;
+}
+
+export interface OrderEvent {
+  status: OrderStatus;
+  at: string;
+  note?: string;
+}
+
+export interface Order {
+  id: string;
+  number: number;
+  customerId?: string;
+  customerName: string;
+  phone: string;
+  address: string;
+  neighborhood: string;
+  fulfillment: Fulfillment;
+  paymentMethod: PaymentMethod;
+  paymentReceivedCents?: number;
+  changeCents?: number;
+  items: OrderLine[];
+  subtotalCents: number;
+  deliveryFeeCents: number;
+  discountCents: number;
+  totalCents: number;
+  status: OrderStatus;
+  notes: string;
+  cancelReason?: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string;
+  history: OrderEvent[];
+}
+
+export interface Expense {
+  id: string;
+  description: string;
+  category: string;
+  amountCents: number;
+  date: string;
+  includesProductCost: boolean;
+}
+
+export interface OpeningHours {
+  open: string;
+  close: string;
+  closed: boolean;
+}
+
+export interface RestaurantSettings {
+  name: string;
+  phone: string;
+  address: string;
+  logoUrl: string;
+  description: string;
+  openingHours: Record<string, OpeningHours>;
+  manualOpen: boolean | null;
+  averagePrepMinutes: number;
+  averageDeliveryMinutes: number;
+  minimumOrderCents: number;
+  defaultDeliveryFeeCents: number;
+  theme: 'light' | 'dark';
+  defaultOrderView: 'kanban' | 'list';
+  defaultMenuView: 'grid' | 'list';
+  visualNotifications: boolean;
+  simulatorEnabled: boolean;
+  categories: string[];
+}
+
+export interface StoredSetting {
+  key: string;
+  value: RestaurantSettings;
+}
+
+export interface MetaRecord {
+  key: string;
+  value: string | number | boolean;
+}
+
+export interface CreateOrderInput {
+  customerId?: string;
+  customerName: string;
+  phone: string;
+  address: string;
+  neighborhood: string;
+  fulfillment: Fulfillment;
+  paymentMethod: PaymentMethod;
+  paymentReceivedCents?: number;
+  deliveryFeeCents?: number;
+  discountCents?: number;
+  items: Array<{ productId: string; quantity: number; note?: string }>;
+  notes?: string;
+}
+
+export interface BackupFile {
+  format: 'fjord-fogo-demo';
+  version: 1;
+  exportedAt: string;
+  products: Product[];
+  customers: Customer[];
+  orders: Order[];
+  expenses: Expense[];
+  settings: RestaurantSettings;
 }
