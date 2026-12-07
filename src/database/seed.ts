@@ -73,7 +73,7 @@ export const DEFAULT_SETTINGS: RestaurantSettings = {
   defaultDeliveryFeeCents: 800,
   theme: 'light',
   defaultOrderView: 'kanban',
-  defaultMenuView: 'grid',
+  defaultMenuView: 'list',
   visualNotifications: true,
   simulatorEnabled: false,
   categories: ['Pratos principais', 'Hambúrgueres', 'Pizzas', 'Porções', 'Bebidas', 'Sobremesas', 'Combos'],

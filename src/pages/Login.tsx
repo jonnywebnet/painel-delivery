@@ -38,12 +38,12 @@ export default function Login() {
   return (
     <main className="auth-layout">
       <section className="auth-showcase">
-        <div className="showcase-brand"><div className="brand-mark">FF</div><strong>Fjord &amp; Fogo</strong></div>
+        <div className="showcase-brand"><div className="brand-mark"><Icon name="utensils" /></div><strong>Painel Delivery</strong></div>
         <div className="showcase-copy"><span className="eyebrow light">Gestão sem complicação</span><h1>O sabor começa<br /><em>na organização.</em></h1><p>Tenha o controle da sua operação e deixe cada detalhe no seu lugar.</p></div>
         <div className="showcase-foot"><span>Feito para quem faz acontecer</span><span aria-hidden="true">✦</span></div>
       </section>
       <section className="auth-card" aria-labelledby="login-title">
-        <div className="mobile-brand"><div className="brand-mark">FF</div><strong>Fjord &amp; Fogo</strong></div>
+        <div className="mobile-brand"><div className="brand-mark"><Icon name="utensils" /></div><strong>Painel Delivery</strong></div>
         <span className="section-kicker">Área do restaurante</span>
         <h2 id="login-title">Boas-vindas de volta</h2>
         <p className="muted">Entre com sua conta ou explore a demonstração local.</p>

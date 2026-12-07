@@ -1,6 +1,6 @@
 import type { ReactNode, SVGProps } from 'react';
 
-export type IconName = 'grid' | 'menu' | 'receipt' | 'star' | 'settings' | 'search' | 'plus' | 'logout' | 'arrow' | 'clock' | 'trend' | 'more' | 'edit' | 'trash' | 'close' | 'check' | 'chevron' | 'users' | 'wallet' | 'cart' | 'store' | 'chart' | 'bell' | 'copy' | 'download' | 'upload' | 'filter' | 'truck';
+export type IconName = 'grid' | 'menu' | 'receipt' | 'star' | 'settings' | 'search' | 'plus' | 'logout' | 'arrow' | 'clock' | 'trend' | 'more' | 'edit' | 'trash' | 'close' | 'check' | 'chevron' | 'users' | 'wallet' | 'cart' | 'store' | 'chart' | 'bell' | 'copy' | 'download' | 'upload' | 'filter' | 'truck' | 'utensils' | 'layers' | 'flame' | 'category' | 'eye' | 'pause' | 'bulb';
 interface IconProps extends SVGProps<SVGSVGElement> { name: IconName }
 
 export default function Icon({ name, ...props }: IconProps) {
@@ -34,6 +34,13 @@ export default function Icon({ name, ...props }: IconProps) {
     upload: <><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5" {...common} /></>,
     filter: <><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z" {...common} /></>,
     truck: <><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7" {...common} /><circle cx="7" cy="19" r="1.5" {...common} /><circle cx="18" cy="19" r="1.5" {...common} /></>,
+    utensils: <><path d="M7 3v7M4 3v4a3 3 0 0 0 6 0V3M7 10v11M16 3v18M16 3c3 2 4 5 4 8h-4" {...common} /></>,
+    layers: <><path d="m12 3 9 5-9 5-9-5 9-5Z" {...common} /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" {...common} /></>,
+    flame: <><path d="M12 22c4.4 0 7-3.1 7-7 0-3.4-2.1-5.8-4.5-8.5-.3 2-1.2 3.1-2.5 3.8C12 7.5 10.8 4.9 8 3 8.8 7.4 5 9.7 5 15c0 3.9 2.6 7 7 7Z" {...common} /><path d="M12 22c-2 0-3.2-1.4-3.2-3.2 0-1.4.8-2.4 2-3.7.2 1 .7 1.5 1.2 1.8.1-1.3.7-2.1 1.6-2.9.4 1.4 1.6 2.4 1.6 4.8 0 1.8-1.2 3.2-3.2 3.2Z" {...common} /></>,
+    category: <><rect x="3" y="4" width="18" height="16" rx="3" {...common} /><path d="M8 9h8M8 13h5" {...common} /></>,
+    eye: <><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z" {...common} /><circle cx="12" cy="12" r="2.5" {...common} /></>,
+    pause: <><path d="M8 5v14M16 5v14" {...common} /></>,
+    bulb: <><path d="M9 18h6M10 22h4M8.4 14.5A7 7 0 1 1 15.6 14.5c-.8.6-1.2 1.4-1.3 2.5h-4.6c-.1-1.1-.5-1.9-1.3-2.5Z" {...common} /></>,
   };
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" {...props}>{paths[name]}</svg>;
 }

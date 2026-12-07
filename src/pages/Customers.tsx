@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { useRestaurantData } from '../hooks/useRestaurantData';
 import { saveCustomer } from '../services/operations';
@@ -12,6 +12,7 @@ const empty: CustomerFormState = { name: '', phone: '', address: '', neighborhoo
 export default function Customers() {
   const { db, customers, orders } = useRestaurantData();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Customer | null>(null);
   const [editing, setEditing] = useState<Customer | null>(null);
@@ -26,6 +27,14 @@ export default function Customers() {
   const completed = clientOrders.filter((order) => order.status === 'completed');
   const spent = completed.reduce((sum, order) => sum + order.totalCents, 0);
   const lastOrder = [...completed].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))[0];
+
+  useEffect(() => {
+    if (params.get('new') !== '1') return;
+    openForm();
+    const next = new URLSearchParams(params);
+    next.delete('new');
+    setParams(next, { replace: true });
+  }, [params, setParams]);
 
   function openForm(customer?: Customer) {
     setEditing(customer ?? null);
