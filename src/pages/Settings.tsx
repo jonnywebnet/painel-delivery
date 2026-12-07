@@ -7,9 +7,10 @@ import { DEFAULT_SETTINGS } from '../database/seed';
 import { downloadTextFile } from '../utils/download';
 import { formatBRL, isRestaurantOpen, WEEKDAYS } from '../utils/operations';
 import ModuleSettings from '../components/ModuleSettings';
+import { getAvailableFulfillments } from '../modules/moduleConfig';
 
 export default function Settings() {
-  const { db, products, customers, settings } = useRestaurantData();
+  const { db, products, settings } = useRestaurantData();
   const [draft, setDraft] = useState(settings);
   const [categoryDraft, setCategoryDraft] = useState('');
   const [notice, setNotice] = useState('');
@@ -86,18 +87,19 @@ export default function Settings() {
   }
 
   async function simulateOnce() {
+    const fulfillments = getAvailableFulfillments(settings.modules);
+    if (!fulfillments.length) { setError('Ative ao menos uma modalidade de atendimento para simular um pedido.'); return; }
+    const fulfillment = fulfillments[Math.floor(Math.random() * fulfillments.length)];
     const available = products.filter((product) => product.available && (product.priceCents > 0 || settings.minimumOrderCents === 0));
     if (!available.length) { setError('Não há produtos disponíveis com preço válido para simular uma venda. Reative ou ajuste um item do cardápio.'); return; }
-    if (!customers.length) { setError('Cadastre um cliente ou restaure a demonstração antes de simular um pedido.'); return; }
-    const customer = customers[Math.floor(Math.random() * customers.length)];
     const first = available[Math.floor(Math.random() * available.length)];
     const second = available[Math.floor(Math.random() * available.length)];
     const quantity = Math.max(1, first.priceCents > 0 ? Math.ceil(settings.minimumOrderCents / first.priceCents) : 1);
     const items = [{ productId: first.id, quantity }, ...(Math.random() > 0.5 ? [{ productId: second.id, quantity: 1 }] : [])];
     try {
-      const order = await createOrder(db, { customerId: customer.id, customerName: customer.name, phone: customer.phone, address: customer.address, neighborhood: customer.neighborhood, fulfillment: 'delivery', paymentMethod: 'pix', items, notes: 'Pedido criado pelo simulador da demonstração.' });
+      const order = await createOrder(db, { customerName: 'Pedido simulado', phone: '', address: fulfillment === 'delivery' ? 'Endereço de teste' : '', neighborhood: '', fulfillment, paymentMethod: 'pix', items, notes: 'Pedido criado pelo simulador da demonstração.' });
       setNotice(`Pedido de demonstração #${order.number} registrado na fila.`); setError('');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível simular o pedido.'); }
+    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível simular um pedido.'); }
   }
 
   function updateDay(day: string, value: OpeningHours) { setDraft((current) => ({ ...current, openingHours: { ...current.openingHours, [day]: value } })); }

@@ -18,7 +18,7 @@ interface HeaderProps {
 
 const pageLabels: Record<string, string> = {
   '/': 'Visão geral', '/pedidos': 'Pedidos', '/novo-pedido': 'PDV', '/cardapio': 'Cardápio',
-  '/clientes': 'Clientes', '/financeiro': 'Financeiro', '/configuracoes': 'Configurações',
+  '/financeiro': 'Financeiro', '/configuracoes': 'Configurações',
 };
 
 export default function Header({ userName, restaurantName, pendingCount, isDemo, isOpen, modules, onLogout, children }: HeaderProps) {
@@ -34,13 +34,11 @@ export default function Header({ userName, restaurantName, pendingCount, isDemo,
   const pageName = pageLabels[page] ?? 'Painel';
   const action = page === '/cardapio'
     ? { label: 'Novo item', to: '/cardapio?new=1', icon: 'plus' as const }
-    : page === '/clientes'
-      ? { label: 'Novo cliente', to: '/clientes?new=1', icon: 'plus' as const }
-      : page === '/configuracoes'
-        ? null
-        : page === '/novo-pedido'
-          ? { label: 'Ver pedidos', to: '/pedidos', icon: 'receipt' as const }
-          : canCreateOrder ? { label: 'Novo pedido', to: '/novo-pedido', icon: 'plus' as const } : null;
+    : page === '/configuracoes'
+      ? null
+      : page === '/novo-pedido'
+        ? { label: 'Ver pedidos', to: '/pedidos', icon: 'receipt' as const }
+        : canCreateOrder ? { label: 'Novo pedido', to: '/novo-pedido', icon: 'plus' as const } : null;
 
   function search(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

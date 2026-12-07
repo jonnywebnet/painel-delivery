@@ -171,7 +171,6 @@ export interface MetaRecord {
 }
 
 export interface CreateOrderInput {
-  customerId?: string;
   customerName?: string;
   phone: string;
   address: string;

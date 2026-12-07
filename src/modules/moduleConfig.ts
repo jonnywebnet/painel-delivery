@@ -36,7 +36,6 @@ export const CORE_NAVIGATION = [
   { id: 'overview', to: '/', label: 'Visão geral', icon: 'grid', end: true },
   { id: 'orders', to: '/pedidos', label: 'Pedidos', icon: 'receipt', badge: true },
   { id: 'menu', to: '/cardapio', label: 'Cardápio', icon: 'menu' },
-  { id: 'customers', to: '/clientes', label: 'Clientes', icon: 'users' },
   { id: 'finance', to: '/financeiro', label: 'Financeiro', icon: 'wallet' },
   { id: 'settings', to: '/configuracoes', label: 'Configurações', icon: 'settings' },
 ] as const;

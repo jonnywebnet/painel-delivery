@@ -11,7 +11,7 @@ O repositório usa React 19, TypeScript, Vite, React Router DOM 7, Axios, Dexie 
 - `/pedidos` — quadro Kanban/lista, detalhes, histórico e transições existentes.
 - `/novo-pedido` — PDV/formulário local, agora protegido pelo módulo `pos`.
 - `/cardapio` — catálogo local.
-- `/clientes` — página local existente; sua remoção pertence à fase 3, não a esta etapa.
+- `/clientes` — rota legada redirecionada para `/pedidos`; a página de gestão foi removida na fase 3.
 - `/financeiro` — vendas concluídas, recebimentos registrados, despesas e CSV.
 - `/configuracoes` — preferências, categorias, backup e restauração.
 - `/configuracao-inicial` — assistente apenas para perfis novos.
@@ -22,10 +22,10 @@ As rotas operacionais ficam dentro de `ProtectedRoute`, `ModuleSetupGate` e `App
 
 - `src/App.tsx`: composição, carregamento lazy e rotas.
 - `src/components/AppShell.tsx` e `Header.tsx`: navegação, identidade, avisos e shell responsivo.
-- `src/hooks/useRestaurantData.ts`: seleciona o perfil, inicializa dados e observa tabelas via `useLiveQuery`.
+- `src/hooks/useRestaurantData.ts`: seleciona o perfil, inicializa dados e observa produtos, pedidos, despesas e configurações via `useLiveQuery`.
 - `src/database/db.ts`: schema/versionamento Dexie.
 - `src/database/seed.ts`: defaults e dados locais de demonstração.
-- `src/services/operations.ts`: escrita e regras locais para pedidos, produtos, clientes, despesas, configurações e backup.
+- `src/services/operations.ts`: escrita e regras locais para pedidos, produtos, despesas, configurações e backup; cadastros de clientes persistem para compatibilidade, sem gestão na interface.
 - `src/modules/moduleConfig.ts`: catálogo tipado, defaults, normalização, dependências, disponibilidade e navegação visível.
 - `src/utils/orderPayments.ts`: regras puras para ledger, saldo, limites e estados financeiros.
 - `src/pages/*`: páginas e fluxos existentes.
@@ -39,7 +39,7 @@ A auditoria encontrou acesso Dexie direto em `Settings.tsx` (consulta/transferê
 - `modes`: `dine_in`, `counter`, `delivery`, `pickup`.
 - `features`: `tables`, `tabs`, `pos`, `kitchen`, `inventory`, `delivery`, `pickup`, `employees`.
 
-Os cinco módulos fundamentais de navegação existentes permanecem disponíveis. O PDV é uma entrada configurável; Delivery e Retirada restringem a criação do respectivo pedido. Os módulos Mesas, Comandas, Cozinha, Estoque e Funcionários podem ser preparados nas configurações, mas suas páginas operacionais pertencem às fases posteriores e ainda não são anunciadas como prontas.
+As cinco páginas fundamentais restantes permanecem disponíveis; Clientes saiu da navegação na fase 3. O PDV é uma entrada configurável; Delivery e Retirada restringem a criação do respectivo pedido. Os módulos Mesas, Comandas, Cozinha, Estoque e Funcionários podem ser preparados nas configurações, mas suas páginas operacionais pertencem às fases posteriores e ainda não são anunciadas como prontas.
 
 Dependências verificadas centralmente:
 
@@ -72,6 +72,12 @@ Os recebimentos são registros locais de confirmação humana: não são gateway
 ## Pedido de balcão na fase 1
 
 O tipo de modalidade ganhou `counter`, com preço/fotografia já preservados no modelo atual. O formulário apresenta apenas modalidades habilitadas. Balcão não exige nome ou contato e recebe um identificador legível local (“Venda no balcão”) quando o nome é omitido. Delivery requer nome e endereço; retirada requer nome/identificação; telefone é opcional. A fase 2 preserva esse comportamento e acrescenta o ledger desacoplado do andamento operacional.
+
+## Cadastro opcional e preservação do histórico — fase 3
+
+A interface de gerenciamento `/clientes` foi removida e a rota legada redireciona para `/pedidos`. O PDV e os simuladores não consultam nem gravam a tabela `customers`; cada pedido novo guarda seu próprio nome/identificação, telefone, endereço de entrega e bairro. `CreateOrderInput` não aceita `customerId`, impedindo vínculos novos acidentais.
+
+Não houve exclusão de dados nem migração Dexie: a tabela local `customers`, o campo opcional `Order.customerId` em pedidos antigos e a coleção `customers` no formato de backup foram mantidos para preservar instalações e arquivos existentes. A repetição de pedido concluído usa o snapshot do pedido original, com preços e disponibilidade atuais do cardápio. Ao importar backup, somente `customerId` sem cadastro correspondente é removido; os demais campos históricos não são alterados.
 
 ## Responsividade e deploy
 

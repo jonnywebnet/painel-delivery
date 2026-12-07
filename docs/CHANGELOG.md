@@ -43,3 +43,22 @@ Mesas, Comandas, Cozinha, Estoque e Funcionários aparecem como opções de conf
 ### Limites desta entrega
 
 Recebimentos são registros locais confirmados pelo operador e não comprovantes de liquidação. Não há gateway, conciliação bancária, sincronização ou estorno/reembolso no ledger; valores recebidos apresentados no gráfico são brutos e reversões externas precisam de conciliação fora do app. Validação visual manual e teste de migração/importação em IndexedDB real permanecem pendentes.
+
+## 2026-12-07 — Fase 3
+
+### Alterado
+
+- Removida a tela de gestão de Clientes da navegação e das rotas; a URL antiga `/clientes` redireciona ao histórico de pedidos.
+- PDV e simuladores deixaram de consultar/salvar cadastros. Os campos de cada pedido são capturados diretamente e não é obrigatório criar um perfil reutilizável.
+- Repetição de pedidos concluídos usa o snapshot histórico de contato/local e preços/disponibilidade atuais dos itens.
+- Backups com referências `customerId` órfãs limpam somente essa referência inválida, preservando o restante do pedido.
+
+### Preservado
+
+- Nenhum registro foi apagado. O store Dexie `customers`, referências de pedidos legados e a compatibilidade de backups continuam presentes.
+- Pedidos existentes mantêm seus snapshots de cliente, modalidade, valores, itens, pagamentos e andamento; não houve migração de schema.
+- Stack, persistência local, estilos da aplicação e dependências existentes.
+
+### Validação e limites
+
+`npm test` (11/11), `npm run build` e `git diff --check` passaram. Revisão visual e teste de importação/migração usando IndexedDB real continuam pendentes, inclusive para as fases anteriores.

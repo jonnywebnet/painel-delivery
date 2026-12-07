@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { useRestaurantData } from '../hooks/useRestaurantData';
 import { advanceOrder, cancelOrder, recordOrderPayment } from '../services/operations';
@@ -15,6 +15,7 @@ const activeStatuses = new Set<OrderStatus>(['new', 'preparing', 'ready', 'out_f
 export default function Orders() {
   const { db, orders, settings } = useRestaurantData();
   const canCreateOrder = getAvailableFulfillments(settings.modules).length > 0;
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState<'kanban' | 'list'>(settings.defaultOrderView);
   const [query, setQuery] = useState('');
@@ -86,6 +87,10 @@ export default function Orders() {
   function openDetails(order: Order) { setDetail(order); setParams((current) => { const next = new URLSearchParams(current); next.set('order', order.id); return next; }); }
   function closeDetails() { setDetail(null); setParams((current) => { const next = new URLSearchParams(current); next.delete('order'); return next; }); }
 
+  function repeatOrder(order: Order) {
+    navigate('/novo-pedido', { state: { customerSnapshot: { name: order.customerName, phone: order.phone, address: order.address, neighborhood: order.neighborhood }, fulfillment: order.fulfillment, items: order.items.map((item) => ({ productId: item.productId, quantity: item.quantity })) } });
+  }
+
   function orderCard(order: Order) {
     const elapsed = elapsedMinutes(order.createdAt);
     const estimated = settings.averagePrepMinutes + (order.fulfillment === 'delivery' ? settings.averageDeliveryMinutes : 0);
@@ -137,6 +142,7 @@ export default function Orders() {
             </section>
             <h3>Histórico do pedido</h3><ol className="history-timeline">{detail.history.map((event, index) => <li key={`${event.status}-${index}`}><strong>{STATUS_LABELS[event.status]}</strong><time>{formatDate(event.at, { dateStyle: 'short', timeStyle: 'short' })}</time>{event.note && <small>{event.note}</small>}</li>)}</ol>
             {detail.status === 'cancelled' && <p className="error-message">Cancelado: {detail.cancelReason}</p>}
+            {detail.status === 'completed' && canCreateOrder && <button className="button button-secondary button-full" type="button" onClick={() => repeatOrder(detail)}>Repetir pedido com os dados históricos</button>}
           </section>
         </div>
       )}

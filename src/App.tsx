@@ -11,7 +11,6 @@ const Overview = lazy(() => import('./pages/Overview'));
 const Orders = lazy(() => import('./pages/Orders'));
 const NewOrder = lazy(() => import('./pages/NewOrder'));
 const Menu = lazy(() => import('./pages/Menu'));
-const Customers = lazy(() => import('./pages/Customers'));
 const Finance = lazy(() => import('./pages/Finance'));
 const Settings = lazy(() => import('./pages/Settings'));
 const ModuleSetup = lazy(() => import('./pages/ModuleSetup'));
@@ -37,7 +36,7 @@ export default function App() {
                   <Route path="/novo-pedido" element={<NewOrder />} />
                 </Route>
                 <Route path="/cardapio" element={<Menu />} />
-                <Route path="/clientes" element={<Customers />} />
+                <Route path="/clientes" element={<Navigate to="/pedidos" replace />} />
                 <Route path="/financeiro" element={<Finance />} />
                 <Route path="/configuracoes" element={<Settings />} />
                 </Route>

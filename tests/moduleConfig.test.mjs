@@ -50,5 +50,5 @@ test('navegação preserva módulos fundamentais e oculta o PDV sem modalidades 
   config.modes = { dine_in: false, counter: false, delivery: false, pickup: false };
   config.features = { ...config.features, pos: false, delivery: false, pickup: false };
   const visible = modules.getVisibleNavigation(config);
-  assert.deepEqual(visible.map((item) => item.id), ['overview', 'orders', 'menu', 'customers', 'finance', 'settings']);
+  assert.deepEqual(visible.map((item) => item.id), ['overview', 'orders', 'menu', 'finance', 'settings']);
 });

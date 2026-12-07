@@ -1,9 +1,10 @@
 import type { FjordDatabase } from '../database/db';
 import { DEFAULT_SETTINGS, initializeDemoData } from '../database/seed';
-import type { BackupFile, CreateOrderInput, Customer, Expense, Order, OrderPayment, OrderStatus, PaymentMethod, Product, RestaurantSettings } from '../types';
+import type { BackupFile, CreateOrderInput, Expense, Order, OrderPayment, OrderStatus, PaymentMethod, Product, RestaurantSettings } from '../types';
 import { isRestaurantOpen, PAYMENT_LABELS } from '../utils/operations';
 import { getModuleValidationIssues, isFulfillmentAvailable, normalizeModuleConfiguration } from '../modules/moduleConfig';
 import { derivePaymentStatus, getOrderPaymentStatus, getPaidCents, getPaymentBalance, isPaymentAmountWithinBalance, PAYMENT_STATUS_LABELS } from '../utils/orderPayments';
+import { detachMissingCustomerReferences } from '../utils/orderCustomers';
 
 const uid = (prefix: string) => `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
 const normalizePhone = (phone: string) => phone.replace(/\D/g, '');
@@ -22,30 +23,23 @@ export async function duplicateProduct(db: FjordDatabase, source: Product): Prom
   return saveProduct(db, { ...source, name: `${source.name} (cópia)`, available: false, featured: false });
 }
 
-export async function saveCustomer(db: FjordDatabase, input: Omit<Customer, 'id' | 'createdAt'>, id?: string): Promise<Customer> {
-  const phone = normalizePhone(input.phone);
-  if (!input.name.trim() || phone.length < 10) throw new Error('Informe nome e telefone com DDD.');
-  const existing = await db.customers.where('phone').equals(phone).first();
-  if (existing && existing.id !== id) throw new Error('Já existe um cliente cadastrado com esse telefone.');
-  const previous = id ? await db.customers.get(id) : undefined;
-  const customer: Customer = { ...input, phone, id: id ?? uid('cli'), createdAt: previous?.createdAt ?? new Date().toISOString() };
-  await db.customers.put(customer);
-  return customer;
-}
-
 export async function createOrder(db: FjordDatabase, input: CreateOrderInput): Promise<Order> {
   if (input.items.length === 0) throw new Error('Adicione ao menos um produto ao pedido.');
-  if ((input.fulfillment === 'delivery' || input.fulfillment === 'pickup') && !input.customerName?.trim()) throw new Error('Informe um nome ou identificação para este pedido.');
-  if (input.fulfillment === 'delivery' && !input.address.trim()) throw new Error('Informe o endereço para entrega.');
   if (input.items.some((item) => !Number.isInteger(item.quantity) || item.quantity <= 0)) throw new Error('As quantidades devem ser números inteiros positivos.');
   const tableReference = (input.tableReference ?? '').trim();
   if (tableReference.length > 40) throw new Error('A identificação da mesa deve ter até 40 caracteres.');
-  return db.transaction('rw', db.products, db.orders, db.customers, db.settings, db.meta, async () => {
+  return db.transaction('rw', db.products, db.orders, db.settings, db.meta, async () => {
     const settingRecord = await db.settings.get('restaurant');
     const settings = settingRecord?.value ?? DEFAULT_SETTINGS;
     if (!isRestaurantOpen(settings)) throw new Error('A loja está fechada e não pode receber novos pedidos.');
     if (!isFulfillmentAvailable(input.fulfillment, settings.modules)) throw new Error('Esta modalidade está desativada. Revise os módulos e modalidades em Configurações.');
     if (tableReference && (input.fulfillment !== 'dine_in' || !settings.modules.features.tables)) throw new Error('A identificação de mesa exige atendimento presencial e o módulo Mesas ativo.');
+    const customerName = input.customerName?.trim() || (input.fulfillment === 'counter' ? 'Venda no balcão' : input.fulfillment === 'dine_in' ? 'Consumo presencial' : '');
+    const phone = input.phone.trim();
+    const address = input.address.trim();
+    const neighborhood = input.neighborhood.trim();
+    if ((input.fulfillment === 'delivery' || input.fulfillment === 'pickup') && !customerName) throw new Error('Informe um nome ou identificação para este pedido.');
+    if (input.fulfillment === 'delivery' && !address) throw new Error('Informe o endereço para entrega.');
     const products = await db.products.bulkGet(input.items.map((item) => item.productId));
     const items = input.items.map((line) => {
       const product = products.find((candidate) => candidate?.id === line.productId);
@@ -68,7 +62,6 @@ export async function createOrder(db: FjordDatabase, input: CreateOrderInput): P
     const totalCents = Math.max(0, subtotalCents + deliveryFeeCents - discountCents);
     const received = input.paymentReceivedCents;
     if (input.paymentMethod === 'cash' && (!Number.isSafeInteger(received) || (received ?? -1) < totalCents)) throw new Error('O valor recebido em dinheiro precisa ser válido e cobrir o total do pedido.');
-    const customer = input.customerId ? await db.customers.get(input.customerId) : undefined;
     const now = new Date().toISOString();
     const payments: OrderPayment[] = totalCents > 0 && (input.paymentMethod === 'cash' || input.paymentConfirmed === true)
       ? [{ id: uid('pag'), method: input.paymentMethod, amountCents: totalCents, recordedAt: now }]
@@ -77,11 +70,10 @@ export async function createOrder(db: FjordDatabase, input: CreateOrderInput): P
     const number = typeof numberMeta?.value === 'number' ? numberMeta.value : 1189;
     const order: Order = {
       id: uid('ped'), number,
-      customerId: customer?.id ?? input.customerId,
-      customerName: customer?.name ?? (input.customerName?.trim() || (input.fulfillment === 'counter' ? 'Venda no balcão' : input.fulfillment === 'dine_in' ? 'Consumo presencial' : '')),
-      phone: customer?.phone ?? normalizePhone(input.phone),
-      address: input.fulfillment === 'delivery' ? (customer?.address || input.address.trim()) : '',
-      neighborhood: customer?.neighborhood ?? input.neighborhood.trim(),
+      customerName,
+      phone: normalizePhone(phone),
+      address: input.fulfillment === 'delivery' ? address : '',
+      neighborhood,
       fulfillment: input.fulfillment,
       tableReference: input.fulfillment === 'dine_in' ? tableReference : '',
       paymentMethod: input.paymentMethod,
@@ -235,8 +227,7 @@ function isBackup(value: unknown): value is BackupFile {
 export async function importBackup(db: FjordDatabase, raw: unknown): Promise<void> {
   if (!isBackup(raw)) throw new Error('Arquivo inválido ou versão de backup não compatível. A base atual foi preservada.');
   const ids = new Set(raw.customers.map((customer) => customer.id));
-  if (raw.orders.some((order) => order.customerId && !ids.has(order.customerId))) throw new Error('Backup contém pedido vinculado a cliente inexistente. A base atual foi preservada.');
-  const orders = raw.orders.map((order) => {
+  const orders = detachMissingCustomerReferences(raw.orders, ids).map((order) => {
     const payments = Array.isArray(order.payments) ? order.payments : [];
     const paymentStatus = payments.length > 0
       ? derivePaymentStatus(order.totalCents, payments)
