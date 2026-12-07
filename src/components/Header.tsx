@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import Icon from './Icon';
 import type { IconName } from './Icon';
+import type { ModuleConfiguration } from '../types';
+import { getAvailableFulfillments, getVisibleNavigation } from '../modules/moduleConfig';
 
 interface HeaderProps {
   userName: string;
@@ -9,40 +11,34 @@ interface HeaderProps {
   pendingCount: number;
   isDemo: boolean;
   isOpen: boolean;
+  modules: ModuleConfiguration;
   onLogout: () => void;
   children: React.ReactNode;
 }
 
-const navigation: Array<{ to: string; label: string; icon: IconName; end?: boolean; badge?: boolean }> = [
-  { to: '/', label: 'Visão geral', icon: 'grid', end: true },
-  { to: '/pedidos', label: 'Pedidos', icon: 'receipt', badge: true },
-  { to: '/cardapio', label: 'Cardápio', icon: 'menu' },
-  { to: '/clientes', label: 'Clientes', icon: 'users' },
-  { to: '/financeiro', label: 'Financeiro', icon: 'wallet' },
-  { to: '/configuracoes', label: 'Configurações', icon: 'settings' },
-];
-
 const pageLabels: Record<string, string> = {
-  '/': 'Visão geral', '/pedidos': 'Pedidos', '/novo-pedido': 'Ponto de venda', '/cardapio': 'Cardápio',
-  '/clientes': 'Clientes', '/financeiro': 'Financeiro', '/configuracoes': 'Configurações',
+  '/': 'Visão geral', '/pedidos': 'Pedidos', '/novo-pedido': 'PDV', '/cardapio': 'Cardápio',
+  '/financeiro': 'Financeiro', '/configuracoes': 'Configurações',
 };
 
-export default function Header({ userName, restaurantName, pendingCount, isDemo, isOpen, onLogout, children }: HeaderProps) {
+export default function Header({ userName, restaurantName, pendingCount, isDemo, isOpen, modules, onLogout, children }: HeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const page = location.pathname;
+  const navigation = getVisibleNavigation(modules) as Array<{ to: string; label: string; icon: IconName; end?: boolean; badge?: boolean }>;
+  const canCreateOrder = getAvailableFulfillments(modules).length > 0;
   const initials = userName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
   const pageName = pageLabels[page] ?? 'Painel';
   const action = page === '/cardapio'
     ? { label: 'Novo item', to: '/cardapio?new=1', icon: 'plus' as const }
-    : page === '/clientes'
-      ? { label: 'Novo cliente', to: '/clientes?new=1', icon: 'plus' as const }
-      : page === '/configuracoes'
-        ? null
-        : { label: page === '/novo-pedido' ? 'Ver pedidos' : 'Novo pedido', to: page === '/novo-pedido' ? '/pedidos' : '/novo-pedido', icon: page === '/novo-pedido' ? 'receipt' as const : 'plus' as const };
+    : page === '/configuracoes'
+      ? null
+      : page === '/novo-pedido'
+        ? { label: 'Ver pedidos', to: '/pedidos', icon: 'receipt' as const }
+        : canCreateOrder ? { label: 'Novo pedido', to: '/novo-pedido', icon: 'plus' as const } : null;
 
   function search(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

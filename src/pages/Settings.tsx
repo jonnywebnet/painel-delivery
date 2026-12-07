@@ -6,9 +6,11 @@ import type { OpeningHours } from '../types';
 import { DEFAULT_SETTINGS } from '../database/seed';
 import { downloadTextFile } from '../utils/download';
 import { formatBRL, isRestaurantOpen, WEEKDAYS } from '../utils/operations';
+import ModuleSettings from '../components/ModuleSettings';
+import { getAvailableFulfillments } from '../modules/moduleConfig';
 
 export default function Settings() {
-  const { db, products, customers, settings } = useRestaurantData();
+  const { db, products, settings } = useRestaurantData();
   const [draft, setDraft] = useState(settings);
   const [categoryDraft, setCategoryDraft] = useState('');
   const [notice, setNotice] = useState('');
@@ -85,18 +87,19 @@ export default function Settings() {
   }
 
   async function simulateOnce() {
+    const fulfillments = getAvailableFulfillments(settings.modules);
+    if (!fulfillments.length) { setError('Ative ao menos uma modalidade de atendimento para simular um pedido.'); return; }
+    const fulfillment = fulfillments[Math.floor(Math.random() * fulfillments.length)];
     const available = products.filter((product) => product.available && (product.priceCents > 0 || settings.minimumOrderCents === 0));
     if (!available.length) { setError('Não há produtos disponíveis com preço válido para simular uma venda. Reative ou ajuste um item do cardápio.'); return; }
-    if (!customers.length) { setError('Cadastre um cliente ou restaure a demonstração antes de simular um pedido.'); return; }
-    const customer = customers[Math.floor(Math.random() * customers.length)];
     const first = available[Math.floor(Math.random() * available.length)];
     const second = available[Math.floor(Math.random() * available.length)];
     const quantity = Math.max(1, first.priceCents > 0 ? Math.ceil(settings.minimumOrderCents / first.priceCents) : 1);
     const items = [{ productId: first.id, quantity }, ...(Math.random() > 0.5 ? [{ productId: second.id, quantity: 1 }] : [])];
     try {
-      const order = await createOrder(db, { customerId: customer.id, customerName: customer.name, phone: customer.phone, address: customer.address, neighborhood: customer.neighborhood, fulfillment: 'delivery', paymentMethod: 'pix', items, notes: 'Pedido criado pelo simulador da demonstração.' });
+      const order = await createOrder(db, { customerName: 'Pedido simulado', phone: '', address: fulfillment === 'delivery' ? 'Endereço de teste' : '', neighborhood: '', fulfillment, paymentMethod: 'pix', items, notes: 'Pedido criado pelo simulador da demonstração.' });
       setNotice(`Pedido de demonstração #${order.number} registrado na fila.`); setError('');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível simular o pedido.'); }
+    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível simular um pedido.'); }
   }
 
   function updateDay(day: string, value: OpeningHours) { setDraft((current) => ({ ...current, openingHours: { ...current.openingHours, [day]: value } })); }
@@ -106,6 +109,7 @@ export default function Settings() {
       <div className="topbar"><div><span className="date-label">PERSONALIZE A DEMONSTRAÇÃO</span><h1>Configurações</h1></div><span className={`store-status ${open ? 'store-open' : 'store-closed'}`}><span />{open ? 'Aberto' : 'Fechado'}</span></div>
       {notice && <p className="success-message" role="status"><Icon name="check" />{notice}</p>}{error && <p className="error-message" role="alert">{error}</p>}
       <form className="settings-form" onSubmit={(event) => void save(event)}>
+        <ModuleSettings value={draft.modules} onChange={(modules) => setDraft((current) => ({ ...current, modules }))} />
         <section className="panel settings-section"><div className="panel-heading"><div><span className="section-kicker">Identidade</span><h2>Restaurante</h2></div></div><div className="settings-grid"><div className="field"><label htmlFor="restaurant-name">Nome do restaurante</label><input id="restaurant-name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required /></div><div className="field"><label htmlFor="restaurant-phone">Telefone</label><input id="restaurant-phone" value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} /></div><div className="field"><label htmlFor="restaurant-address">Endereço</label><input id="restaurant-address" value={draft.address} onChange={(event) => setDraft({ ...draft, address: event.target.value })} /></div><div className="field"><label htmlFor="restaurant-logo">URL do logotipo (opcional)</label><input id="restaurant-logo" value={draft.logoUrl} onChange={(event) => setDraft({ ...draft, logoUrl: event.target.value })} /></div><div className="field field-wide"><label htmlFor="restaurant-description">Descrição</label><textarea id="restaurant-description" rows={2} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></div></div></section>
         <section className="panel settings-section"><div className="panel-heading"><div><span className="section-kicker">Operação</span><h2>Funcionamento e entrega</h2></div></div><div className="settings-grid"><div className="field"><label htmlFor="manual-open">Controle da loja</label><select id="manual-open" value={draft.manualOpen === null ? 'auto' : String(draft.manualOpen)} onChange={(event) => setDraft({ ...draft, manualOpen: event.target.value === 'auto' ? null : event.target.value === 'true' })}><option value="auto">Automático conforme horários</option><option value="true">Aberta manualmente</option><option value="false">Fechada manualmente</option></select><small className="field-hint">{draft.manualOpen === null ? 'Os horários abaixo determinam se o PDV aceita novos pedidos.' : 'O controle manual prevalece sobre a agenda.'}</small></div><div className="field"><label htmlFor="prep-time">Tempo médio de preparo (min)</label><input id="prep-time" type="number" min="1" value={draft.averagePrepMinutes} onChange={(event) => setDraft({ ...draft, averagePrepMinutes: Number(event.target.value) })} /></div><div className="field"><label htmlFor="delivery-time">Tempo médio de entrega (min)</label><input id="delivery-time" type="number" min="1" value={draft.averageDeliveryMinutes} onChange={(event) => setDraft({ ...draft, averageDeliveryMinutes: Number(event.target.value) })} /></div><div className="field"><label htmlFor="minimum-order">Pedido mínimo (R$)</label><input id="minimum-order" inputMode="decimal" value={(draft.minimumOrderCents / 100).toFixed(2).replace('.', ',')} onChange={(event) => setDraft({ ...draft, minimumOrderCents: Math.max(0, Math.round(Number(event.target.value.replace(',', '.')) * 100) || 0) })} /></div><div className="field"><label htmlFor="default-fee">Taxa padrão de entrega (R$)</label><input id="default-fee" inputMode="decimal" value={(draft.defaultDeliveryFeeCents / 100).toFixed(2).replace('.', ',')} onChange={(event) => setDraft({ ...draft, defaultDeliveryFeeCents: Math.max(0, Math.round(Number(event.target.value.replace(',', '.')) * 100) || 0) })} /></div></div>
           <h3>Horários por dia</h3><div className="hours-grid">{WEEKDAYS.map((day) => { const value = draft.openingHours[day] ?? { open: '11:30', close: '22:00', closed: false }; return <div className="hours-row" key={day}><strong>{day}</strong><label><input type="checkbox" checked={!value.closed} onChange={(event) => updateDay(day, { ...value, closed: !event.target.checked })} /> Aberto</label><label className="hours-time">Abre <input type="time" value={value.open} disabled={value.closed} onChange={(event) => updateDay(day, { ...value, open: event.target.value })} /></label><label className="hours-time">Fecha <input type="time" value={value.close} disabled={value.closed} onChange={(event) => updateDay(day, { ...value, close: event.target.value })} /></label></div>; })}</div>

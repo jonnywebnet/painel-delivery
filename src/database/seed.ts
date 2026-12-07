@@ -2,6 +2,7 @@ import type { FjordDatabase } from './db';
 import type { Customer, Expense, Order, OrderLine, Product, RestaurantSettings } from '../types';
 import { getRecipes } from '../services/recipes';
 import { WEEKDAYS } from '../utils/operations';
+import { DEFAULT_MODULE_CONFIGURATION } from '../modules/moduleConfig';
 
 const images = [
   '/images/nordic/gravlax.jpg',
@@ -77,6 +78,7 @@ export const DEFAULT_SETTINGS: RestaurantSettings = {
   visualNotifications: true,
   simulatorEnabled: false,
   categories: ['Pratos principais', 'Hambúrgueres', 'Pizzas', 'Porções', 'Bebidas', 'Sobremesas', 'Combos'],
+  modules: DEFAULT_MODULE_CONFIGURATION,
 };
 
 function makeId(prefix: string, n: number): string {
@@ -161,8 +163,10 @@ function buildOrder(
   return {
     id: makeId('ped', number), number, customerId: customer.id, customerName: customer.name, phone: customer.phone,
     address: fulfillment === 'delivery' ? customer.address : '', neighborhood: customer.neighborhood,
-    fulfillment, paymentMethod, paymentReceivedCents: paymentMethod === 'cash' ? totalCents + 1000 : undefined,
-    changeCents: paymentMethod === 'cash' ? 1000 : undefined, items: lines, subtotalCents, deliveryFeeCents,
+    fulfillment, paymentMethod, paymentStatus: status === 'completed' ? 'paid' : 'pending',
+    payments: status === 'completed' ? [{ id: `pag-seed-${number}`, method: paymentMethod, amountCents: totalCents, recordedAt: completedAt! }] : [],
+    paymentReceivedCents: status === 'completed' && paymentMethod === 'cash' ? totalCents + 1000 : undefined,
+    changeCents: status === 'completed' && paymentMethod === 'cash' ? 1000 : undefined, tableReference: '', items: lines, subtotalCents, deliveryFeeCents,
     discountCents, totalCents, status, notes: number % 9 === 0 ? 'Sem cebola, por favor.' : '',
     createdAt: created.toISOString(), updatedAt: (completedAt ?? created.toISOString()), completedAt, history,
   };
@@ -255,6 +259,7 @@ export async function initializeDemoData(db: FjordDatabase): Promise<void> {
           db.settings.put({ key: 'restaurant', value: DEFAULT_SETTINGS }),
         db.meta.put({ key: 'seed-version', value: 2 }),
         db.meta.put({ key: 'next-order-number', value: 1189 }),
+        db.meta.put({ key: 'module-setup-complete', value: false }),
       ]);
     });
   }
