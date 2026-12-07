@@ -2,6 +2,7 @@ import type { FjordDatabase } from './db';
 import type { Customer, Expense, Order, OrderLine, Product, RestaurantSettings } from '../types';
 import { getRecipes } from '../services/recipes';
 import { WEEKDAYS } from '../utils/operations';
+import { DEFAULT_MODULE_CONFIGURATION } from '../modules/moduleConfig';
 
 const images = [
   '/images/nordic/gravlax.jpg',
@@ -77,6 +78,7 @@ export const DEFAULT_SETTINGS: RestaurantSettings = {
   visualNotifications: true,
   simulatorEnabled: false,
   categories: ['Pratos principais', 'Hambúrgueres', 'Pizzas', 'Porções', 'Bebidas', 'Sobremesas', 'Combos'],
+  modules: DEFAULT_MODULE_CONFIGURATION,
 };
 
 function makeId(prefix: string, n: number): string {
@@ -255,6 +257,7 @@ export async function initializeDemoData(db: FjordDatabase): Promise<void> {
           db.settings.put({ key: 'restaurant', value: DEFAULT_SETTINGS }),
         db.meta.put({ key: 'seed-version', value: 2 }),
         db.meta.put({ key: 'next-order-number', value: 1189 }),
+        db.meta.put({ key: 'module-setup-complete', value: false }),
       ]);
     });
   }

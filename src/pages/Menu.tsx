@@ -7,6 +7,7 @@ import { useRestaurantData } from '../hooks/useRestaurantData';
 import { duplicateProduct, saveProduct } from '../services/operations';
 import type { Product } from '../types';
 import { formatBRL, isRestaurantOpen, isSameLocalDay } from '../utils/operations';
+import { getAvailableFulfillments } from '../modules/moduleConfig';
 
 const PAGE_SIZE = 5;
 const fallbackImage = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120"><rect width="160" height="120" fill="#fff4eb"/><path d="M46 76h68l-7-28H53z" fill="#f97316" opacity=".18"/><circle cx="80" cy="57" r="19" fill="#f97316" opacity=".25"/><path d="M49 81h62" stroke="#f97316" stroke-width="5" stroke-linecap="round" opacity=".45"/></svg>')}`;
@@ -15,6 +16,7 @@ type ProductFilter = 'all' | 'available' | 'paused';
 
 export default function Menu() {
   const { db, products, orders, settings } = useRestaurantData();
+  const canCreateOrder = getAvailableFulfillments(settings.modules).length > 0;
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get('q') ?? '');
   const [category, setCategory] = useState('Todas');
@@ -95,7 +97,7 @@ export default function Menu() {
   function openEdit(product: Product) { setEditing(product); setFormOpen(true); setActionMenu(null); }
 
   return <main className="app-main menu-page">
-    <div className="topbar page-titlebar"><div><span className="date-label">GESTÃO DO RESTAURANTE</span><h1>Cardápio</h1><p>Gerencie os itens, categorias e disponibilidade do seu cardápio.</p></div><Link className="button button-secondary menu-pos-link" to="/novo-pedido"><Icon name="cart" /> Abrir PDV</Link></div>
+    <div className="topbar page-titlebar"><div><span className="date-label">GESTÃO DO RESTAURANTE</span><h1>Cardápio</h1><p>Gerencie os itens, categorias e disponibilidade do seu cardápio.</p></div>{canCreateOrder && <Link className="button button-secondary menu-pos-link" to="/novo-pedido"><Icon name="cart" /> Abrir PDV</Link>}</div>
     {notice && <p className="success-message" role="status"><Icon name="check" />{notice}</p>}{error && <p className="error-message" role="alert">{error}</p>}
     <section className="menu-metrics" aria-label="Indicadores do cardápio">
       <article className="menu-metric"><span className="metric-icon green"><Icon name="check" /></span><div><small>Itens ativos</small><strong>{products.filter((product) => product.available).length}</strong><span className="metric-caption">de {products.length} produtos no catálogo</span></div></article>

@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type { Customer, Expense, MetaRecord, Order, Product, StoredSetting } from '../types';
+import { normalizeModuleConfiguration } from '../modules/moduleConfig';
 
 export class FjordDatabase extends Dexie {
   products!: Table<Product, string>;
@@ -26,6 +27,21 @@ export class FjordDatabase extends Dexie {
       expenses: 'id, date, category',
       settings: '&key',
       meta: '&key',
+    });
+    this.version(3).stores({
+      products: 'id, category, available, name, createdAt, featured',
+      customers: 'id, phone, name, createdAt',
+      orders: 'id, number, status, createdAt, completedAt, customerId, paymentMethod, fulfillment',
+      expenses: 'id, date, category',
+      settings: '&key',
+      meta: '&key',
+    }).upgrade(async (transaction) => {
+      const settings = transaction.table('settings');
+      const meta = transaction.table('meta');
+      await settings.toCollection().modify((setting: StoredSetting) => {
+        setting.value = { ...setting.value, modules: normalizeModuleConfiguration(setting.value?.modules) };
+      });
+      if (await settings.get('restaurant')) await meta.put({ key: 'module-setup-complete', value: true });
     });
   }
 }

@@ -5,13 +5,15 @@ import Icon from '../components/Icon';
 import { useRestaurantData } from '../hooks/useRestaurantData';
 import { createOrder, saveCustomer } from '../services/operations';
 import type { Fulfillment, PaymentMethod, Product } from '../types';
-import { formatBRL, isRestaurantOpen, parseBRLToCents } from '../utils/operations';
+import { formatBRL, FULFILLMENT_LABELS, isRestaurantOpen, parseBRLToCents } from '../utils/operations';
+import { getAvailableFulfillments } from '../modules/moduleConfig';
 
 interface CartLine { quantity: number; note: string }
 interface RepeatState { customerId?: string; items?: Array<{ productId: string; quantity: number }> }
 
 export default function NewOrder() {
   const { db, products, customers, settings } = useRestaurantData();
+  const availableFulfillments = getAvailableFulfillments(settings.modules);
   const location = useLocation();
   const navigate = useNavigate();
   const [cart, setCart] = useState<Record<string, CartLine>>({});
@@ -22,7 +24,7 @@ export default function NewOrder() {
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [neighborhood, setNeighborhood] = useState('');
-  const [fulfillment, setFulfillment] = useState<Fulfillment>('delivery');
+  const [fulfillment, setFulfillment] = useState<Fulfillment>(availableFulfillments[0] ?? 'delivery');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix');
   const [deliveryFee, setDeliveryFee] = useState((settings.defaultDeliveryFeeCents / 100).toFixed(2).replace('.', ','));
   const [discount, setDiscount] = useState('0,00');
@@ -32,6 +34,10 @@ export default function NewOrder() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (availableFulfillments.length && !availableFulfillments.includes(fulfillment)) setFulfillment(availableFulfillments[0]);
+  }, [availableFulfillments, fulfillment]);
 
   useEffect(() => {
     const state = location.state as RepeatState | null;
@@ -79,7 +85,7 @@ export default function NewOrder() {
     event.preventDefault(); setError(''); setSubmitting(true);
     try {
       let savedCustomerId = customerId || undefined;
-      if (saveCustomerToo && !customerId) {
+      if (saveCustomerToo && !customerId && customerName.trim() && phone.trim()) {
         const saved = await saveCustomer(db, { name: customerName, phone, address, neighborhood, complement: '', notes: '' });
         savedCustomerId = saved.id;
       }
@@ -107,8 +113,8 @@ export default function NewOrder() {
         <form className="panel pos-summary" onSubmit={handleSubmit}><div className="panel-heading"><div><span className="section-kicker">Conferência da venda</span><h2>Carrinho <span className="cart-count">{cartLines.reduce((sum, line) => sum + line.quantity, 0)}</span></h2></div></div>
           {cartLines.length === 0 ? <p className="empty-hint">Adicione itens do catálogo para iniciar.</p> : <div className="cart-lines">{cartLines.map(({ product, quantity, note }) => <article className="cart-line" key={product.id}><div className="cart-line-top"><span><strong>{product.name}</strong><small>{formatBRL(product.priceCents)} un.</small></span><strong>{formatBRL(product.priceCents * quantity)}</strong></div><div className="cart-line-controls"><div className="quantity-control"><button type="button" aria-label={`Diminuir ${product.name}`} onClick={() => updateCart(product, -1)}>−</button><span>{quantity}</span><button type="button" aria-label={`Aumentar ${product.name}`} onClick={() => updateCart(product, 1)}>+</button></div><button className="text-button danger-text" type="button" onClick={() => updateCart(product, -quantity)}>Remover</button></div><label className="sr-only" htmlFor={`note-${product.id}`}>Observação para {product.name}</label><input id={`note-${product.id}`} className="item-note-input" value={note} onChange={(event) => setCart((current) => ({ ...current, [product.id]: { ...current[product.id], note: event.target.value } }))} placeholder="Observação do item (opcional)" /></article>)}</div>}
           <div className="field"><label htmlFor="pos-customer">Cliente cadastrado</label><select id="pos-customer" value={customerId} onChange={(event) => selectCustomer(event.target.value)}><option value="">Novo cliente ou venda avulsa</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name} · {customer.phone}</option>)}</select></div>
-          {!customerId && <><div className="field"><label htmlFor="pos-name">Nome do cliente</label><input id="pos-name" value={customerName} onChange={(event) => setCustomerName(event.target.value)} required /></div><div className="field"><label htmlFor="pos-phone">Telefone</label><input id="pos-phone" value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" required /></div><label className="check-line"><input type="checkbox" checked={saveCustomerToo} onChange={(event) => setSaveCustomerToo(event.target.checked)} /> Cadastrar cliente para próximas compras</label></>}
-          <div className="field"><label htmlFor="fulfillment">Modalidade</label><select id="fulfillment" value={fulfillment} onChange={(event) => setFulfillment(event.target.value as Fulfillment)}><option value="delivery">Entrega</option><option value="pickup">Retirada</option><option value="dine_in">Consumo local</option></select></div>
+          {!customerId && <><div className="field"><label htmlFor="pos-name">{fulfillment === 'counter' ? 'Nome para identificação (opcional)' : 'Nome ou identificação'}{(fulfillment === 'delivery' || fulfillment === 'pickup') ? ' · obrigatório' : ''}</label><input id="pos-name" value={customerName} onChange={(event) => setCustomerName(event.target.value)} required={fulfillment === 'delivery' || fulfillment === 'pickup'} /></div><div className="field"><label htmlFor="pos-phone">Telefone (opcional)</label><input id="pos-phone" value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" /></div>{customerName.trim() && phone.trim() && <label className="check-line"><input type="checkbox" checked={saveCustomerToo} onChange={(event) => setSaveCustomerToo(event.target.checked)} /> Cadastrar cliente para próximas compras</label>}</>}
+          <div className="field"><label htmlFor="fulfillment">Modalidade</label><select id="fulfillment" value={fulfillment} onChange={(event) => setFulfillment(event.target.value as Fulfillment)}>{availableFulfillments.map((mode) => <option key={mode} value={mode}>{FULFILLMENT_LABELS[mode]}</option>)}</select></div>
           {fulfillment === 'delivery' && <div className="pos-two-col"><div className="field"><label htmlFor="pos-address">Endereço de entrega</label><input id="pos-address" value={address} onChange={(event) => setAddress(event.target.value)} required /></div><div className="field"><label htmlFor="pos-neighborhood">Bairro</label><input id="pos-neighborhood" value={neighborhood} onChange={(event) => setNeighborhood(event.target.value)} /></div></div>}
           <div className="field"><label htmlFor="payment-method">Pagamento</label><select id="payment-method" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as PaymentMethod)}><option value="pix">Pix</option><option value="cash">Dinheiro</option><option value="credit">Crédito</option><option value="debit">Débito</option></select></div>
           {paymentMethod === 'cash' && <div className="field"><label htmlFor="cash-received">Valor recebido (R$)</label><input id="cash-received" inputMode="decimal" value={received} onChange={(event) => setReceived(event.target.value)} placeholder="60,00" required/><small className={change < 0 ? 'validation-text' : 'field-hint'}>{change < 0 ? 'O valor recebido não cobre o total.' : `Troco: ${formatBRL(Math.max(0, change))}`}</small></div>}

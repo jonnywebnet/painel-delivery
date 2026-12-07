@@ -65,7 +65,7 @@ export default function AppShell() {
   useEffect(() => { document.documentElement.dataset.theme = settings.theme; }, [settings.theme]);
 
   return <div className="app-layout">
-    <Header userName={userName} restaurantName={settings.name} pendingCount={pendingCount} isDemo={Boolean(user?.isDemo)} isOpen={isOpen} onLogout={logout}>
+    <Header userName={userName} restaurantName={settings.name} pendingCount={pendingCount} isDemo={Boolean(user?.isDemo)} isOpen={isOpen} modules={settings.modules} onLogout={logout}>
       {!ready ? <div className="app-main page-state" aria-live="polite"><span className="spinner" /> Preparando sua demonstração local…</div> : <Outlet />}
     </Header>
     {ready && <SimulatorManager />}

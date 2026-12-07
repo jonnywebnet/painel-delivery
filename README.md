@@ -17,6 +17,7 @@ Painel operacional responsivo para restaurante, com uma demonstração funcional
 - **Clientes:** cadastro, edição, ficha, indicadores e histórico, com repetição de pedido usando o preço e a disponibilidade atuais.
 - **Financeiro:** intervalo personalizado, vendas apenas de pedidos concluídos, pagamentos, categorias, despesas operacionais, estimativa de custos e exportação CSV para planilha.
 - **Configurações:** dados do restaurante, horários semanais, abertura manual, taxas e pedido mínimo, preferências visuais, categorias, simulador e backup JSON.
+- **Modalidades e módulos:** configuração inicial de atendimento presencial, balcão, delivery e retirada; módulos opcionais são controlados centralmente, sem expor funções futuras como se já estivessem prontas.
 
 ## Começar
 
@@ -40,6 +41,8 @@ O arquivo `.env.example` contém esse exemplo. Sem a API, o catálogo e a opera�
 - **Entrar como visitante:** disponível na tela de login; é o caminho recomendado para experimentar a operação local.
 - **Conta DummyJSON:** usuário `emilys`, senha `emilyspass` (depende da API pública).
 
+Perfis locais recém-criados passam por uma configuração inicial de nome e modalidades. Perfis existentes são migrados preservando as preferências e os registros armazenados.
+
 O visitante e cada perfil autenticado usam uma base operacional IndexedDB separada. Os dados persistem no navegador atual, mas não são sincronizados entre dispositivos ou navegadores.
 
 ## Dados e demonstração
@@ -60,12 +63,13 @@ Nenhum pagamento é processado. O Pix, dinheiro e cartões são apenas formas de
 
 ```bash
 npm run build
+npm test
 npm run preview
 ```
 
-`npm run build` executa a verificação TypeScript e gera a aplicação em `dist/`. O projeto usa React Router e inclui uma regra de reescrita para o Vercel; configure `VITE_API_URL` nas variáveis de ambiente da plataforma apenas se desejar usar DummyJSON.
+`npm run build` executa a verificação TypeScript e gera a aplicação em `dist/`. `npm test` executa testes unitários nativos do Node para as regras de configuração modular. O projeto usa React Router e inclui uma regra de reescrita para o Vercel; configure `VITE_API_URL` nas variáveis de ambiente da plataforma apenas se desejar usar DummyJSON.
 
-Não há um comando de testes automatizados configurado neste repositório. O build e a abertura local com o fluxo visitante são as verificações básicas antes da entrega. Confira também a navegação, os formulários e a largura de 375 px. Para a entrega acadêmica, envie o ZIP individual pelo AVA e exclua `node_modules`.
+O build e a suíte automatizada devem ser complementados por uma abertura local com o fluxo visitante. Confira também onboarding, navegação, formulários e largura de 375 px. Para a entrega acadêmica, envie o ZIP individual pelo AVA e exclua `node_modules`.
 
 ## Tecnologias
 

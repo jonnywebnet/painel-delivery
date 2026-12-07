@@ -6,6 +6,7 @@ import { saveRestaurantSettings } from '../services/operations';
 import type { Order } from '../types';
 import { formatBRL, formatDate, getGreeting, isRestaurantOpen, isSameLocalDay, STATUS_LABELS } from '../utils/operations';
 import { endOfLocalDay, getPeriodRange, startOfLocalDay } from '../utils/finance';
+import { getAvailableFulfillments } from '../modules/moduleConfig';
 
 type Period = 'today' | '7d' | '30d' | 'month';
 const periodLabels: Record<Period, string> = { today: 'Hoje', '7d': 'Últimos 7 dias', '30d': 'Últimos 30 dias', month: 'Mês atual' };
@@ -34,6 +35,7 @@ export default function Overview() {
   const [error, setError] = useState('');
   const now = new Date();
   const isOpen = isRestaurantOpen(settings, now);
+  const canCreateOrder = getAvailableFulfillments(settings.modules).length > 0;
   const todayOrders = orders.filter((order) => isSameLocalDay(order.createdAt, now));
   const completedToday = orders.filter((order) => order.status === 'completed' && order.completedAt && isSameLocalDay(order.completedAt, now));
   const revenueToday = completedToday.reduce((sum, order) => sum + order.totalCents, 0);
@@ -64,7 +66,7 @@ export default function Overview() {
     <main className="app-main">
       <div className="topbar"><div><span className="date-label">{formatDate(now, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}</span><h1>{getGreeting(now)}, {settings.name}</h1></div><button className={`store-status ${isOpen ? 'store-open' : 'store-closed'}`} type="button" onClick={() => void toggleStore()} aria-label={`Loja ${isOpen ? 'aberta' : 'fechada'}; clique para ${isOpen ? 'fechar' : 'abrir'}`}><span />{isOpen ? 'Aberto agora' : 'Fechado'} · Alterar</button></div>
       {error && <p className="error-message" role="alert">{error}</p>}
-      <section className="hero-banner"><div><span className="eyebrow light">{settings.name} · operação do turno</span><h2>O sabor começa<br /><em>na organização.</em></h2><p>Veja o que precisa de atenção e acompanhe os resultados da casa.</p></div><Link className="button button-light" to="/novo-pedido"><Icon name="plus" /> Registrar pedido</Link></section>
+      <section className="hero-banner"><div><span className="eyebrow light">{settings.name} · operação do turno</span><h2>O sabor começa<br /><em>na organização.</em></h2><p>Veja o que precisa de atenção e acompanhe os resultados da casa.</p></div>{canCreateOrder ? <Link className="button button-light" to="/novo-pedido"><Icon name="plus" /> Registrar pedido</Link> : <Link className="button button-light" to="/configuracoes">Configurar atendimento</Link>}</section>
       <section className="metric-grid" aria-label="Indicadores do dia">
         <Link className="metric-card metric-click" to="/financeiro"><div className="metric-icon green"><Icon name="wallet" /></div><div><span>Faturamento concluído hoje</span><strong>{formatBRL(revenueToday)}</strong><small>{completedToday.length} pedidos concluídos</small></div></Link>
         <Link className="metric-card metric-click" to="/pedidos"><div className="metric-icon orange"><Icon name="receipt" /></div><div><span>Pedidos recebidos hoje</span><strong>{todayOrders.length}</strong><small>{todayOrders.filter((order) => order.status === 'new').length} aguardando confirmação</small></div></Link>

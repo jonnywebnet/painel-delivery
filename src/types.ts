@@ -62,7 +62,13 @@ export interface Customer {
 }
 
 export type OrderStatus = 'new' | 'preparing' | 'ready' | 'out_for_delivery' | 'completed' | 'cancelled';
-export type Fulfillment = 'delivery' | 'pickup' | 'dine_in';
+export type Fulfillment = 'delivery' | 'pickup' | 'dine_in' | 'counter';
+export type ServiceMode = Fulfillment;
+export type FeatureModule = 'tables' | 'tabs' | 'pos' | 'kitchen' | 'inventory' | 'delivery' | 'pickup' | 'employees';
+export interface ModuleConfiguration {
+  modes: Record<ServiceMode, boolean>;
+  features: Record<FeatureModule, boolean>;
+}
 export type PaymentMethod = 'pix' | 'cash' | 'credit' | 'debit';
 
 export interface OrderLine {
@@ -140,6 +146,7 @@ export interface RestaurantSettings {
   visualNotifications: boolean;
   simulatorEnabled: boolean;
   categories: string[];
+  modules: ModuleConfiguration;
 }
 
 export interface StoredSetting {
@@ -154,7 +161,7 @@ export interface MetaRecord {
 
 export interface CreateOrderInput {
   customerId?: string;
-  customerName: string;
+  customerName?: string;
   phone: string;
   address: string;
   neighborhood: string;
@@ -169,7 +176,7 @@ export interface CreateOrderInput {
 
 export interface BackupFile {
   format: 'fjord-fogo-demo';
-  version: 1;
+  version: 1 | 2;
   exportedAt: string;
   products: Product[];
   customers: Customer[];

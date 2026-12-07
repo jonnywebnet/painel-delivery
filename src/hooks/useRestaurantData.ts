@@ -10,6 +10,8 @@ export interface RestaurantData {
   db: ReturnType<typeof getDatabase>;
   profileKey: string;
   ready: boolean;
+  moduleSetupComplete: boolean;
+  moduleSetupReady: boolean;
   products: Product[];
   customers: Customer[];
   orders: Order[];
@@ -35,6 +37,7 @@ export function useRestaurantData(): RestaurantData {
   const orders = useLiveQuery(() => db.orders.toArray(), [db], []);
   const expenses = useLiveQuery(() => db.expenses.toArray(), [db], []);
   const settingsRow = useLiveQuery(() => db.settings.get('restaurant'), [db]);
+  const setupState = useLiveQuery(async () => ({ complete: (await db.meta.get('module-setup-complete'))?.value === true }), [db]);
 
-  return { db, profileKey, ready, products, customers, orders, expenses, settings: settingsRow?.value ?? DEFAULT_SETTINGS };
+  return { db, profileKey, ready, moduleSetupReady: setupState !== undefined, moduleSetupComplete: setupState?.complete ?? false, products, customers, orders, expenses, settings: settingsRow?.value ?? DEFAULT_SETTINGS };
 }

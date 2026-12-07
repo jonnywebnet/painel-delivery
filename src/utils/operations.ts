@@ -13,6 +13,7 @@ export const FULFILLMENT_LABELS: Record<Fulfillment, string> = {
   delivery: 'Entrega',
   pickup: 'Retirada',
   dine_in: 'Consumo local',
+  counter: 'Balcão',
 };
 
 export const PAYMENT_LABELS = { pix: 'Pix', cash: 'Dinheiro', credit: 'Crédito', debit: 'Débito' } as const;
@@ -68,6 +69,7 @@ export function getNextActionLabel(order: Order): string {
   if (order.status === 'ready' && order.fulfillment === 'delivery') return 'Despachar';
   if (order.status === 'ready' && order.fulfillment === 'pickup') return 'Confirmar retirada';
   if (order.status === 'ready' && order.fulfillment === 'dine_in') return 'Confirmar serviço';
+  if (order.status === 'ready' && order.fulfillment === 'counter') return 'Concluir venda';
   if (next === 'completed' && order.status === 'out_for_delivery') return 'Confirmar entrega';
   return 'Pedido finalizado';
 }
