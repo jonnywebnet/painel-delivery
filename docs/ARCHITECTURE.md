@@ -55,7 +55,11 @@ A configuração é atualizada em Configurações e aplicada ao salvar. As regra
 
 A base local está na versão 4 do Dexie. A v3 manteve os stores e índices existentes, normalizou a configuração dos módulos e marcou instalações antigas como já iniciadas. A v4 mantém os stores, adiciona índice de `paymentStatus` e migra pedidos antigos sem trilha de recebimentos para `unverified`; pedidos sem valor devido ficam `paid`. Referências de mesa antigas recebem string vazia. Nenhum pedido ou store é apagado pela migração.
 
-Backups são exportados na versão 3. Importação aceita versões 1, 2 e 3. Backups legados sem ledger não inventam pagamentos: valores devidos são marcados como não conciliados, enquanto versões recentes são normalizadas a partir da trilha validada. A substituição de dados continua transacional e com a confirmação já existente. A revisão de código/build não substitui teste manual em banco real; manter cópia externa antes de testar migração/importação.
+Backups são exportados na versão 3. Importação aceita versões 1, 2 e 3. Backups legados sem ledger não inventam pagamentos: valores devidos são marcados como não conciliados, enquanto versões recentes são normalizadas a partir da trilha validada. A substituição é transacional e exige a confirmação já existente.
+
+Na estabilização 3.5, a migração de schema v2→v3→v4 foi exercitada em IndexedDB real do perfil visitor sintético. O pedido legado `#1301` permaneceu com snapshot/endereço e cinco eventos históricos; sem ledger, continuou `unverified`, recebido R$ 0,00 e saldo R$ 28,00. A importação do backup v1 foi confirmada na interface e uma exportação subsequente v3 mostrou 1 produto, 0 clientes, 1 pedido e 1 despesa, preservando o pedido `#1301` e removendo apenas a referência órfã de cliente. A interface também confirmou a importação v2.
+
+Uma exportação v3 real foi concluída e inspecionada: o fixture contém 13 produtos, 1 cliente, 5 pedidos (`#1301`, `#1400`–`#1403`) e 2 despesas. O usuário confirmou que aceitou a confirmação da importação v3, mas a aba do navegador ficou em `ACTION_IN_DOUBT` com `browser_target_cleanup_terminal` antes de uma verificação posterior da interface. Portanto, a aceitação do diálogo é registrada, mas o resultado persistido da importação v3 não é declarado verificado.
 
 ## Pedido, andamento e recebimentos — fase 2
 
@@ -79,10 +83,18 @@ A interface de gerenciamento `/clientes` foi removida e a rota legada redirecion
 
 Não houve exclusão de dados nem migração Dexie: a tabela local `customers`, o campo opcional `Order.customerId` em pedidos antigos e a coleção `customers` no formato de backup foram mantidos para preservar instalações e arquivos existentes. A repetição de pedido concluído usa o snapshot do pedido original, com preços e disponibilidade atuais do cardápio. Ao importar backup, somente `customerId` sem cadastro correspondente é removido; os demais campos históricos não são alterados.
 
+## Estabilização 3.5 — resultados e limites
+
+Em viewport 586×592 px, as telas de Configurações, Pedidos/histórico e detalhe do pedido foram inspecionadas; em validações anteriores da mesma sessão também foram exercitados PDV, Financeiro, módulos e repetição de pedido. Foram criados pedidos sintéticos sem cadastro reutilizável nas modalidades Consumo local (mesa manual), Balcão, Entrega e Retirada. Entrega somou R$ 10,00 de itens e taxa de R$ 8,00; as demais modalidades totalizaram R$ 10,00 cada. A consistência financeira foi conferida com ledger, saldo legado e uma despesa sintética de R$ 3,00.
+
+Quando o marcador `dummy-recipes-imported` faltou na base legada de teste, o mecanismo existente importou 12 receitas de demonstração como produtos; não criou pedidos e não houve alteração permanente da integração. A exportação v3 subsequente preservou esses produtos.
+
+A aplicação foi observada somente em 586×592 px. Não foi possível redimensionar a janela do navegador integrado para 1280, 768 e 375 px; logo, responsividade desktop/tablet/celular nesses breakpoints não está validada. O console após a correção do `src` vazio mostrou somente logs de conexão do Vite e a mensagem informativa padrão do React DevTools, sem warning de imagem.
+
 ## Responsividade e deploy
 
-O CSS existente usa breakpoints em torno de 400, 540, 600, 760 e 1050 px; o menu lateral muda em telas menores. Novos controles e estados financeiros seguem os componentes existentes e incluem regras para telas estreitas e modo escuro; não houve inspeção interativa visual nesta fase. O build continua sendo `tsc -b && vite build`; a configuração existente de Vercel não foi alterada.
+O CSS existente usa breakpoints em torno de 400, 540, 600, 760 e 1050 px; o menu lateral muda em telas menores. A correção visual desta estabilização centraliza o placeholder SVG e evita `img src=""` em `Menu.tsx`, `Overview.tsx` e `NewOrder.tsx`. A configuração existente de Vercel não foi alterada.
 
 ## Testes e limitações
 
-`npm test` executa testes nativos do Node para defaults/normalização, dependências/canais/navegação e regras de pagamentos divididos, saldo, estados, legado e limite de recebimentos. `npm run build` valida TypeScript e bundle. A sessão validou compilação e regras isoladas, mas não executou inspeção interativa de navegador/tablet nem migração em IndexedDB real automatizada. Controles locais de interface não são autorização segura multiusuário; backend, gateway, estornos e autenticação real permanecem fora do escopo.
+`npm test` executa testes nativos do Node para defaults/normalização, dependências/canais/navegação, snapshots de clientes órfãos e regras de pagamentos divididos, saldo, estados, legado e limite de recebimentos. Na revisão 3.5, 11/11 testes passaram; `npm run build` passou e `git diff --check` não apontou erros de whitespace (Git apenas avisou sobre conversão LF/CRLF no Windows). A importação v3 teve confirmação manual aceita, mas não foi verificada visualmente após o bloqueio terminal do alvo do navegador. Não houve publicação, deploy ou merge.

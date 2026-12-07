@@ -7,6 +7,7 @@ import type { Order } from '../types';
 import { formatBRL, formatDate, getGreeting, isRestaurantOpen, isSameLocalDay, STATUS_LABELS } from '../utils/operations';
 import { endOfLocalDay, getPeriodRange, startOfLocalDay } from '../utils/finance';
 import { getAvailableFulfillments } from '../modules/moduleConfig';
+import { fallbackImage } from '../utils/productImage';
 
 type Period = 'today' | '7d' | '30d' | 'month';
 const periodLabels: Record<Period, string> = { today: 'Hoje', '7d': 'Últimos 7 dias', '30d': 'Últimos 30 dias', month: 'Mês atual' };
@@ -89,7 +90,7 @@ export default function Overview() {
           {!recentOrders.length ? <p className="empty-hint">Ainda não há pedidos.</p> : <div className="recent-list">{recentOrders.map((order) => <Link className="recent-order-row" key={order.id} to={`/pedidos?order=${order.id}`}><span className="order-avatar">{String(order.number).slice(-2)}</span><span className="recent-copy"><strong>#{order.number} · {order.customerName}</strong><small>{order.items.reduce((sum, item) => sum + item.quantity, 0)} itens · {formatDate(order.createdAt, { hour: '2-digit', minute: '2-digit' })}</small></span><strong>{formatBRL(order.totalCents)}</strong><span className={`status-pill status-${order.status}`}>{STATUS_LABELS[order.status]}</span></Link>)}</div>}
         </section>
         <section className="panel best-panel"><div className="panel-heading"><div><span className="section-kicker">Mais vendidos</span><h2>Preferidos no período</h2></div><Link to="/cardapio" className="text-link">Cardápio <Icon name="arrow" /></Link></div>
-          {!bestSellers.length ? <p className="empty-hint">As vendas concluídas aparecerão aqui.</p> : <div className="best-list">{bestSellers.map(([id, item]) => { const product = products.find((candidate) => candidate.id === id); if (!product) return null; return <div className="best-row" key={id}><img src={product.image} alt="" /><span><strong>{product.name}</strong><small>{item.quantity} un. · {product.category}</small></span><b>{formatBRL(item.revenue)}</b></div>; })}</div>}
+          {!bestSellers.length ? <p className="empty-hint">As vendas concluídas aparecerão aqui.</p> : <div className="best-list">{bestSellers.map(([id, item]) => { const product = products.find((candidate) => candidate.id === id); if (!product) return null; return <div className="best-row" key={id}><img src={product.image || fallbackImage} alt="" /><span><strong>{product.name}</strong><small>{item.quantity} un. · {product.category}</small></span><b>{formatBRL(item.revenue)}</b></div>; })}</div>}
         </section>
       </div>
       <p className="demo-data-note">Demonstração: indicadores calculados a partir dos pedidos e despesas salvos neste navegador. {settings.manualOpen !== null && 'O status da loja está sendo controlado manualmente.'}</p>

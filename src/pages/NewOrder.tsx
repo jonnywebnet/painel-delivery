@@ -7,6 +7,7 @@ import { createOrder } from '../services/operations';
 import type { Fulfillment, PaymentMethod, Product } from '../types';
 import { formatBRL, FULFILLMENT_LABELS, isRestaurantOpen, parseBRLToCents } from '../utils/operations';
 import { getAvailableFulfillments } from '../modules/moduleConfig';
+import { fallbackImage } from '../utils/productImage';
 
 interface CartLine { quantity: number; note: string }
 interface RepeatState {
@@ -105,7 +106,7 @@ export default function NewOrder() {
       <div className="pos-layout">
         <section className="panel pos-catalog"><div className="panel-heading"><div><span className="section-kicker">Catálogo disponível</span><h2>Escolha os produtos</h2></div><span className="results-line">{filtered.length} itens</span></div>
           <div className="pos-filters"><label className="search-box" htmlFor="pos-search"><Icon name="search" /><span className="sr-only">Buscar produto</span><input id="pos-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar no cardápio…" /></label><label className="sr-only" htmlFor="pos-category">Categoria</label><select id="pos-category" value={category} onChange={(event) => setCategory(event.target.value)}><option>Todas</option>{settings.categories.map((item) => <option key={item}>{item}</option>)}</select></div>
-          <div className="pos-product-grid">{filtered.map((product) => <button className="pos-product" type="button" key={product.id} onClick={() => updateCart(product, 1)}><img src={product.image} alt="" loading="lazy" /><span><strong>{product.name}</strong><small>{product.category}</small><b>{formatBRL(product.priceCents)}</b></span><span className="pos-add"><Icon name="plus" /></span></button>)}</div>
+          <div className="pos-product-grid">{filtered.map((product) => <button className="pos-product" type="button" key={product.id} onClick={() => updateCart(product, 1)}><img src={product.image || fallbackImage} alt="" loading="lazy" /><span><strong>{product.name}</strong><small>{product.category}</small><b>{formatBRL(product.priceCents)}</b></span><span className="pos-add"><Icon name="plus" /></span></button>)}</div>
           {!filtered.length && <p className="empty-hint">Nenhum produto disponível para esses filtros.</p>}
         </section>
         <form className="panel pos-summary" onSubmit={handleSubmit}><div className="panel-heading"><div><span className="section-kicker">Conferência da venda</span><h2>Carrinho <span className="cart-count">{cartLines.reduce((sum, line) => sum + line.quantity, 0)}</span></h2></div></div>

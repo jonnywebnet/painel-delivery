@@ -13,6 +13,7 @@ Evoluir o painel existente — sem reconstruí-lo — para atender operações p
 - Não apagar dados ao desativar módulos. Bloquear a desativação quando houver operações abertas relevantes.
 - Os módulos configurados para fases futuras são apenas preparação; não apresentar telas não implementadas como funcionais.
 - Manter a limitação explícita da aplicação local: IndexedDB pertence ao navegador/perfil e não sincroniza dispositivos.
+- A cada duas ou três fases, executar uma etapa de estabilização antes de adicionar funcionalidades novas.
 
 ## Stack e direção visual
 
@@ -23,10 +24,11 @@ Manter React, TypeScript, Vite, React Router, Axios, Dexie/IndexedDB, serviços 
 | Fase | Escopo | Situação |
 |---|---|---|
 | 0 | Auditoria, mapa de páginas/serviços/schema e build-base | Concluída |
-| 1 | Configuração inicial e sistema centralizado de módulos, dependências, rotas e modalidades | Concluída; build e 5/5 testes aprovados; validação visual e migração em IndexedDB real pendentes |
-| 2 | Pedido central para mesa, balcão, delivery e retirada; estados e pagamentos separados | Concluída tecnicamente; validação visual e migração em IndexedDB real pendentes |
-| 3 | Remover dependência de clientes sem apagar histórico | Concluída tecnicamente; validação visual e revisão de compatibilidade em IndexedDB real pendentes |
-| 4 | Áreas, mesas, ocupação e fluxos de salão | Futuro |
+| 1 | Configuração inicial e sistema centralizado de módulos, dependências, rotas e modalidades | Concluída; configuração, ativação/desativação e persistência revisadas na validação 3.5 em perfil sintético |
+| 2 | Pedido central para mesa, balcão, delivery e retirada; estados e pagamentos separados | Concluída; modalidades, recebimentos, histórico legado e consistência financeira exercitados em perfil sintético |
+| 3 | Remover dependência de clientes sem apagar histórico | Concluída; pedidos sem cadastro reutilizável, repetição e snapshot histórico revisados |
+| 3.5 | Estabilização integrada das Fases 1–3: interface, migração IndexedDB, backups, finanças e regressões | Executada com pendências documentadas: confirmação v3 aceita manualmente sem verificação posterior da interface; larguras 1280/768/375 px ainda não avaliadas |
+| 4 | Áreas, mesas, ocupação e fluxos de salão | Futuro; aguardar autorização explícita |
 | 5 | Comandas, fechamento e evolução do PDV | Futuro |
 | 6 | KDS/cozinha e preparo por item | Futuro |
 | 7 | Estoque, ficha técnica e baixa idempotente | Futuro |
@@ -42,7 +44,7 @@ Manter React, TypeScript, Vite, React Router, Axios, Dexie/IndexedDB, serviços 
 - `npm test` cobre regras puras críticas já automatizadas; registrar testes manuais adicionais quando executados.
 - Não usar indicadores fictícios para simular operações reais.
 - Respeitar separação por perfil local, preservar pedidos históricos e aceitar backups legados.
-- Revisar desktop e larguras de 1280, 768 e 375 px antes de declarar responsividade visual validada.
+- Revisar desktop e larguras de 1280, 768 e 375 px antes de declarar responsividade visual validada. Na Fase 3.5, só foi possível observar viewport de 586×592 px; os breakpoints exigidos continuam pendentes.
 - Registrar, em `IMPLEMENTATION_STATUS.md`, fase, tarefas, arquivos, decisões, problemas, testes e próxima tarefa.
 
 ## Escopo futuro explicitamente excluído

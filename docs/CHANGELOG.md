@@ -42,7 +42,7 @@ Mesas, Comandas, Cozinha, Estoque e Funcionários aparecem como opções de conf
 
 ### Limites desta entrega
 
-Recebimentos são registros locais confirmados pelo operador e não comprovantes de liquidação. Não há gateway, conciliação bancária, sincronização ou estorno/reembolso no ledger; valores recebidos apresentados no gráfico são brutos e reversões externas precisam de conciliação fora do app. Validação visual manual e teste de migração/importação em IndexedDB real permanecem pendentes.
+Recebimentos são registros locais confirmados pelo operador e não comprovantes de liquidação. Não há gateway, conciliação bancária, sincronização ou estorno/reembolso no ledger; valores recebidos apresentados no gráfico são brutos e reversões externas precisam de conciliação fora do app. Validação visual manual e teste de migração/importação em IndexedDB real permaneciam pendentes ao encerrar a Fase 2.
 
 ## 2026-12-07 — Fase 3
 
@@ -59,6 +59,32 @@ Recebimentos são registros locais confirmados pelo operador e não comprovantes
 - Pedidos existentes mantêm seus snapshots de cliente, modalidade, valores, itens, pagamentos e andamento; não houve migração de schema.
 - Stack, persistência local, estilos da aplicação e dependências existentes.
 
-### Validação e limites
+### Validação registrada ao encerrar a Fase 3
 
-`npm test` (11/11), `npm run build` e `git diff --check` passaram. Revisão visual e teste de importação/migração usando IndexedDB real continuam pendentes, inclusive para as fases anteriores.
+`npm test` (11/11), `npm run build` e `git diff --check` passaram. As validações visuais e de IndexedDB foram então transferidas para a etapa de estabilização 3.5.
+
+## 2026-12-07 — Fase 3.5 — estabilização intermediária (com pendências)
+
+### Correção
+
+- Corrigido o warning React de imagem sem origem (`src=""`) com o utilitário compartilhado `src/utils/productImage.ts`, aplicado em Cardápio, Visão geral e PDV.
+- Depois da correção, o console apresentou apenas logs de conexão do Vite e a mensagem informativa padrão do React DevTools; não houve warning de imagem nem erro React observado.
+
+### Validações executadas
+
+- Migração real Dexie/IndexedDB v2→v3→v4 exercitada em perfil visitor sintético. Pedido legado `#1301`, snapshot de endereço e cinco eventos históricos foram preservados; sem ledger, ficou `Não conciliado`, recebido R$ 0,00 e saldo R$ 28,00.
+- Importação v1 executada pela interface e confirmada. Exportação subsequente v3 apresentou 1 produto, 0 clientes, 1 pedido e 1 despesa; o pedido `#1301` manteve dados/histórico e ficou sem referência de cliente órfã.
+- Importação v2 executada no mesmo perfil sintético e a interface exibiu “Backup validado e importado com sucesso”.
+- Exportação v3 real concluída pela interface. O fixture v3 restaurável foi inspecionado localmente: versão 3, 13 produtos, 1 cliente, 5 pedidos (`#1301` e `#1400`–`#1403`), 2 despesas e módulos/modalidades habilitados.
+- O pedido histórico foi verificado na interface após recarga: endereço/bairro, total R$ 28,00, R$ 0,00 recebido, saldo R$ 28,00 e cinco mudanças de estado foram exibidos.
+- Foram exercitadas as modalidades Consumo local (mesa manual), Balcão, Entrega e Retirada sem criar cadastro reutilizável. Valores sintéticos: R$ 10,00 para Consumo local/Balcão/Retirada; Entrega R$ 10,00 + taxa R$ 8,00. Financeiro conferido, inclusive despesa sintética de R$ 3,00.
+- Ativação/desativação de módulos, dependências inválidas, configuração reaberta após salvar, repetição de pedido com snapshot histórico e persistência após recarregar foram exercitados no perfil sintético.
+- Exibição manual feita apenas em viewport 586×592 px, incluindo Configurações, Pedidos/histórico e detalhes; não representa validação completa de desktop/tablet/celular.
+- `npm test`: 11/11; `npm run build`: aprovado; `git diff --check`: aprovado, com avisos informativos LF/CRLF do Windows.
+
+### Limitações e pendências explícitas
+
+- O usuário confirmou que aceitou a confirmação do fixture v3. O upload e uma leitura subsequente do navegador terminaram em `ACTION_IN_DOUBT`/`browser_target_cleanup_terminal`; a aba não foi reutilizada e o estado persistido após essa confirmação não pôde ser verificado independentemente. A aceitação do diálogo não é registrada como prova de importação concluída.
+- O navegador integrado não permitiu redimensionamento para 1280, 768 e 375 px. É necessária uma sessão/viewport redimensionável para concluir a revisão responsiva.
+- Um fixture legado sem o marcador `dummy-recipes-imported` fez o mecanismo de demonstração existente importar 12 receitas como produtos; isso não criou pedidos nem motivou alteração permanente de integração. O backup v3 contém os produtos resultantes.
+- Nenhuma alteração foi feita em `main`, não houve push/merge, e a Fase 4 não foi iniciada.

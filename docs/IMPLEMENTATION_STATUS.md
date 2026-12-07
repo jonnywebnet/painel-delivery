@@ -2,7 +2,7 @@
 
 **Branch:** `feat/modular-restaurant-management`
 **Base auditada:** `origin/main` / `7af64597d80b5b8304a4fb310816d1928504dddb`
-**Fase atual:** Fase 3 concluída tecnicamente. `npm test` (11/11), `npm run build` e `git diff --check` aprovados. As validações visuais das fases 1–3 e a migração/importação em IndexedDB real continuam pendentes; a autorização para iniciar a Fase 3 não conclui essas validações.
+**Fase atual:** Fase 3.5 — estabilização intermediária registrada com pendências técnicas. A Fase 4 não foi iniciada e nenhuma alteração foi mesclada em `main`.
 
 ## Tarefas concluídas
 
@@ -47,21 +47,29 @@
 - A repetição de pedido concluído parte do snapshot histórico de nome, telefone, endereço e bairro e aplica preços/disponibilidade atuais dos produtos.
 - A tabela Dexie `customers`, o campo opcional `Order.customerId` em registros legados e a coleção `customers` em backups foram preservados. Não houve limpeza de dados, migração de schema ou alteração da versão Dexie v4.
 - Importação de backup remove apenas referências `customerId` sem cadastro correspondente, sem alterar o restante do pedido; há teste automatizado para preservar snapshot e registro original.
-- Nenhuma dependência foi adicionada.
+
+### Fase 3.5 — Estabilização intermediária
+
+- Corrigido o warning React de imagem vazia (`src=""`) com `src/utils/productImage.ts`, compartilhado por `Menu.tsx`, `Overview.tsx` e `NewOrder.tsx`.
+- Console do navegador após a correção: logs de conexão do Vite e aviso informativo padrão do React DevTools; nenhum warning React/`src=""` nem erro foi observado.
+- Migração de IndexedDB v2→v3→v4 exercitada em perfil visitor sintético. Pedido legado `#1301` preservou snapshot/endereço e cinco eventos históricos; payment status continuou não conciliado, com R$ 0,00 recebido e saldo R$ 28,00.
+- Backup v1 importado pela interface. Exportação subsequente v3 confirmou 1 produto, 0 clientes, 1 pedido e 1 despesa; `#1301` preservou total, endereço, histórico e snapshot, sem a referência órfã de cliente.
+- Backup v2 selecionado e confirmação exata aceita; a interface exibiu “Backup validado e importado com sucesso”.
+- Backup v3 real exportado pela interface. O fixture v3 restaurável foi validado localmente como versão 3, 13 produtos, 1 cliente, 5 pedidos (`#1301`, `#1400`–`#1403`) e 2 despesas. O usuário informou que aceitou a confirmação de importação v3; entretanto, não houve verificação independente do estado posterior na interface (limitação descrita abaixo).
+- Quatro pedidos sintéticos sem cadastro reutilizável cobriram Consumo local (mesa “Mesa Sintética 3”, R$ 10,00), Balcão (R$ 10,00), Entrega (itens R$ 10,00 + taxa R$ 8,00) e Retirada (R$ 10,00). Os pedidos de Entrega/Retirada exigiram identificação; Entrega também exigiu endereço.
+- Financeiro conferido com os registros sintéticos; após incluir uma despesa de teste de R$ 3,00, os totais atualizaram corretamente. Status operacional permaneceu separado do ledger.
+- Módulos/modalidades foram desligados e reativados; PDV ofereceu só Consumo local e Balcão enquanto Delivery/Retirada estavam desligados; combinação inválida foi rejeitada. Configuração persistiu após reabrir/recarregar Configurações.
+- Repetir pedido preencheu dados históricos e duas unidades do item sem enviar novo pedido.
+- Interface observada em viewport 586×592 px, incluindo Configurações, Pedidos/histórico e detalhe de `#1301`; não houve viewport desktop/tablet/celular nos tamanhos-alvo.
+- O fixture legado sem `dummy-recipes-imported` acionou a importação existente de 12 receitas de demonstração como produtos. Nenhum pedido foi criado por isso; o backup v3 exportado preserva os produtos resultantes e nenhuma integração externa foi alterada.
 
 ## Arquivos criados/alterados
 
-- `docs/MASTER_PLAN.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`, `README.md`
-- `tests/moduleConfig.test.mjs`, `tests/orderPayments.test.mjs`, `tests/orderCustomers.test.mjs`
-- `src/App.tsx`, `src/types.ts`
-- `src/modules/moduleConfig.ts`, `src/utils/orderPayments.ts`, `src/utils/orderCustomers.ts`
-- `src/database/db.ts`, `src/database/seed.ts`
-- `src/hooks/useRestaurantData.ts`
-- `src/services/operations.ts`, `src/utils/operations.ts`
-- `src/components/AppShell.tsx`, `src/components/Header.tsx`, `src/components/ModuleSettings.tsx`
-- `src/routes/FeatureRoute.tsx`, `src/routes/ModuleSetupGate.tsx`
-- Páginas de Configurações, PDV, Pedidos, Financeiro, Visão geral, Cardápio e onboarding atualizadas; `src/pages/Customers.tsx` removido.
-- A remoção da página não removeu tabela/store, registros locais ou snapshots históricos.
+- Documentação: `docs/MASTER_PLAN.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`.
+- Testes: `tests/moduleConfig.test.mjs`, `tests/orderPayments.test.mjs`, `tests/orderCustomers.test.mjs`.
+- Tipos, rotas, componentes e serviços existentes das Fases 1–3, incluindo `src/database/db.ts`, `src/database/seed.ts` e `src/services/operations.ts`.
+- Correção 3.5: `src/utils/productImage.ts`, `src/pages/Menu.tsx`, `src/pages/NewOrder.tsx`, `src/pages/Overview.tsx`.
+- Temporários de teste (`public/phase35-fixture.html` e `vite.phase35.config.ts`) foram removidos e não devem entrar no commit. Fixtures/backups sintéticos ficaram em `.work/phase35`, fora do commit.
 
 ## Decisões técnicas
 
@@ -75,28 +83,32 @@
 - Pedidos novos não recebem `customerId`. A repetição consulta os dados salvos no próprio pedido; preço e disponibilidade dos itens continuam atuais.
 - Manter pacote de dependências; testes usam `node:test` e o TypeScript já instalado.
 - Receita de vendas continua baseada em pedidos concluídos; o painel de recebimentos apresenta valores brutos registrados por data do recebimento e não desconta estornos.
+- Placeholder de produto é compartilhado para evitar imagem sem origem nas telas testadas; não foi adicionada dependência.
 
 ## Problemas encontrados / limitações conhecidas
 
 - Não há processamento de pagamentos, conciliação bancária, reembolso/estorno no ledger ou sincronização entre dispositivos. Estornos feitos fora do app devem ser conciliados externamente; o painel de recebimentos é bruto.
-- A migração v4 e importação de backup foram revisadas no código e compiladas, mas não exercitadas em banco IndexedDB real com dados locais; manter backup externo antes de qualquer teste manual.
-- A interface não foi exercitada em navegador/tablet nesta sessão. Revisar desktop e larguras de 1280, 768 e 375 px antes de publicar; isso inclui o PDV ajustado na Fase 3.
+- O upload do fixture v3 expirou e uma leitura seguinte retornou `ACTION_IN_DOUBT` com `browser_target_cleanup_terminal`. O usuário confirmou que aceitou o diálogo exato de importação; o alvo ficou bloqueado e não foi acessado novamente. Assim, o aceite manual está registrado, mas o resultado persistido do v3 não foi verificado independentemente.
+- A janela do navegador integrado não pôde ser redimensionada. Só se observou 586×592 px; faltam revisões visuais em 1280, 768 e 375 px para desktop/tablet/celular.
+- A inicialização de demonstração pode importar 12 receitas quando falta o marcador `dummy-recipes-imported`; isso foi observado na base sintética. Não foram gerados pedidos por esse evento e nenhuma integração externa foi alterada.
 - Há operações de categoria e exclusão de produto acessando Dexie diretamente em páginas existentes; documentadas como dívida técnica, sem refatoração ampla nesta fase.
 - Controles locais são apenas funcionais na mesma base/perfil e não constituem segurança multiusuário nem sincronização.
 
 ## Testes realizados
 
-- `npm test` — 11 testes aprovados, 0 falhas (5 de módulos/navegação, 1 de referência em backup e 5 de pagamentos/financeiro).
+- `npm test` — 11 testes aprovados, 0 falhas.
 - `npm run build` — aprovado (TypeScript + Vite, bundle de produção).
-- `git diff --check` — sem erros de whitespace; Git exibiu apenas avisos de conversão LF/CRLF no Windows.
-- Não foram executados testes visuais manuais, teste de integração Dexie em navegador, importação real de backups nem publicação/deploy.
+- `git diff --check` — aprovado sem erros de whitespace; Git exibiu avisos informativos de conversão LF/CRLF no Windows.
+- Browser console — sem erros ou warning de imagem após a correção; somente logs informativos do Vite/React DevTools.
+- IndexedDB real e import/export manual — migração v2→v3→v4; importação v1 e exportação v3 verificadas; importação v2 confirmada pela mensagem da interface; exportação v3 real verificada; importação v3 sem verificação posterior independente por bloqueio terminal do navegador.
+- Testes manuais: pedido histórico e ledger, quatro modalidades, cadastro opcional, módulos/dependências/persistência e cálculos financeiros; viewport observada 586×592 px.
 
 ## Tarefas pendentes
 
-- Revisão visual manual nos tamanhos desktop, 1280, 768 e 375 px, incluindo modo escuro.
-- Validar migração de um banco legado e importação/exportação de backups v1/v2/v3 em IndexedDB real, após cópia externa dos dados.
+- Verificar independentemente o estado após a importação v3 em um destino de navegador novo, explicitamente autorizado e independente do alvo bloqueado; não reutilizar nem criar alias para a aba fenced.
+- Revisar a responsividade nas larguras de 1280, 768 e 375 px; é necessário fornecer uma sessão/viewport que permita redimensionamento.
 - Não fazer merge em `main` sem autorização.
 
 ## Próxima tarefa recomendada
 
-Após registrar o commit desta fase, parar e solicitar autorização explícita antes de iniciar a Fase 4. As validações visuais e em IndexedDB real devem permanecer abertas até serem executadas.
+Após registrar o commit local da Fase 3.5, parar. Não iniciar a Fase 4 sem autorização explícita. As duas pendências de validação acima devem permanecer abertas até serem executadas.
