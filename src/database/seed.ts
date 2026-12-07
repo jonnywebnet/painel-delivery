@@ -163,8 +163,10 @@ function buildOrder(
   return {
     id: makeId('ped', number), number, customerId: customer.id, customerName: customer.name, phone: customer.phone,
     address: fulfillment === 'delivery' ? customer.address : '', neighborhood: customer.neighborhood,
-    fulfillment, paymentMethod, paymentReceivedCents: paymentMethod === 'cash' ? totalCents + 1000 : undefined,
-    changeCents: paymentMethod === 'cash' ? 1000 : undefined, items: lines, subtotalCents, deliveryFeeCents,
+    fulfillment, paymentMethod, paymentStatus: status === 'completed' ? 'paid' : 'pending',
+    payments: status === 'completed' ? [{ id: `pag-seed-${number}`, method: paymentMethod, amountCents: totalCents, recordedAt: completedAt! }] : [],
+    paymentReceivedCents: status === 'completed' && paymentMethod === 'cash' ? totalCents + 1000 : undefined,
+    changeCents: status === 'completed' && paymentMethod === 'cash' ? 1000 : undefined, tableReference: '', items: lines, subtotalCents, deliveryFeeCents,
     discountCents, totalCents, status, notes: number % 9 === 0 ? 'Sem cebola, por favor.' : '',
     createdAt: created.toISOString(), updatedAt: (completedAt ?? created.toISOString()), completedAt, history,
   };

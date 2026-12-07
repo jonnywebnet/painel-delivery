@@ -24,8 +24,8 @@ Manter React, TypeScript, Vite, React Router, Axios, Dexie/IndexedDB, serviços 
 |---|---|---|
 | 0 | Auditoria, mapa de páginas/serviços/schema e build-base | Concluída |
 | 1 | Configuração inicial e sistema centralizado de módulos, dependências, rotas e modalidades | Concluída; build e 5/5 testes aprovados; validação visual e migração em IndexedDB real pendentes |
-| 2 | Pedido central para mesa, balcão, delivery e retirada; estados e pagamentos separados | Aguardando autorização |
-| 3 | Remover dependência de clientes sem apagar histórico | Aguardando fase 2 e autorização |
+| 2 | Pedido central para mesa, balcão, delivery e retirada; estados e pagamentos separados | Concluída tecnicamente; validação visual e migração em IndexedDB real pendentes |
+| 3 | Remover dependência de clientes sem apagar histórico | Aguardando nova autorização |
 | 4 | Áreas, mesas, ocupação e fluxos de salão | Futuro |
 | 5 | Comandas, fechamento e evolução do PDV | Futuro |
 | 6 | KDS/cozinha e preparo por item | Futuro |

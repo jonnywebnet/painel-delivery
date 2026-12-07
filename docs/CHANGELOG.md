@@ -22,3 +22,24 @@
 ### Limites desta entrega
 
 Mesas, Comandas, Cozinha, Estoque e Funcionários aparecem como opções de configuração, mas suas funcionalidades operacionais pertencem às fases futuras explicitadas na interface/documentação. Não há sincronização, backend, processamento de pagamentos ou segurança multiusuário real.
+
+## 2026-12-07 — Fase 2
+
+### Adicionado
+
+- Referência manual de mesa em pedidos presenciais, condicionada ao módulo Mesas; cadastro, mapa e ocupação continuam fora desta fase.
+- Estado financeiro separado do estado operacional e trilha de recebimentos com método, valor, data, saldo e registro parcial/integral.
+- Confirmação explícita para registrar recebimento não monetário no PDV; dinheiro só registra valor recebido quando cobre o total, sem contar troco como receita.
+- Filtros financeiros e ledger no detalhe do pedido; Financeiro separa data da venda concluída da data do recebimento e expõe pendências/legados não conciliados.
+- Migração Dexie v4, exportação de backup v3, importação compatível com v1/v2/v3 e novas colunas no CSV.
+- Cinco testes de regras puras para pagamentos, além dos cinco testes existentes de módulos; `npm test` totaliza 10/10.
+
+### Preservado
+
+- Pedidos e stores existentes; a migração não apaga dados nem cria outro fluxo de pedido.
+- Compatibilidade de leitura de backups antigos sem declarar como pagos os valores sem ledger.
+- Stack, identidade visual e persistência local, sem backend, gateway ou dependência nova.
+
+### Limites desta entrega
+
+Recebimentos são registros locais confirmados pelo operador e não comprovantes de liquidação. Não há gateway, conciliação bancária, sincronização ou estorno/reembolso no ledger; valores recebidos apresentados no gráfico são brutos e reversões externas precisam de conciliação fora do app. Validação visual manual e teste de migração/importação em IndexedDB real permanecem pendentes.

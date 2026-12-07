@@ -70,6 +70,14 @@ export interface ModuleConfiguration {
   features: Record<FeatureModule, boolean>;
 }
 export type PaymentMethod = 'pix' | 'cash' | 'credit' | 'debit';
+export type PaymentStatus = 'pending' | 'partially_paid' | 'paid' | 'unverified';
+
+export interface OrderPayment {
+  id: string;
+  method: PaymentMethod;
+  amountCents: number;
+  recordedAt: string;
+}
 
 export interface OrderLine {
   productId: string;
@@ -96,7 +104,10 @@ export interface Order {
   address: string;
   neighborhood: string;
   fulfillment: Fulfillment;
+  tableReference?: string;
   paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  payments: OrderPayment[];
   paymentReceivedCents?: number;
   changeCents?: number;
   items: OrderLine[];
@@ -166,7 +177,9 @@ export interface CreateOrderInput {
   address: string;
   neighborhood: string;
   fulfillment: Fulfillment;
+  tableReference?: string;
   paymentMethod: PaymentMethod;
+  paymentConfirmed?: boolean;
   paymentReceivedCents?: number;
   deliveryFeeCents?: number;
   discountCents?: number;
@@ -176,7 +189,7 @@ export interface CreateOrderInput {
 
 export interface BackupFile {
   format: 'fjord-fogo-demo';
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   exportedAt: string;
   products: Product[];
   customers: Customer[];

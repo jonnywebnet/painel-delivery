@@ -12,7 +12,7 @@ O repositório usa React 19, TypeScript, Vite, React Router DOM 7, Axios, Dexie 
 - `/novo-pedido` — PDV/formulário local, agora protegido pelo módulo `pos`.
 - `/cardapio` — catálogo local.
 - `/clientes` — página local existente; sua remoção pertence à fase 3, não a esta etapa.
-- `/financeiro` — vendas concluídas, despesas e CSV.
+- `/financeiro` — vendas concluídas, recebimentos registrados, despesas e CSV.
 - `/configuracoes` — preferências, categorias, backup e restauração.
 - `/configuracao-inicial` — assistente apenas para perfis novos.
 
@@ -27,6 +27,7 @@ As rotas operacionais ficam dentro de `ProtectedRoute`, `ModuleSetupGate` e `App
 - `src/database/seed.ts`: defaults e dados locais de demonstração.
 - `src/services/operations.ts`: escrita e regras locais para pedidos, produtos, clientes, despesas, configurações e backup.
 - `src/modules/moduleConfig.ts`: catálogo tipado, defaults, normalização, dependências, disponibilidade e navegação visível.
+- `src/utils/orderPayments.ts`: regras puras para ledger, saldo, limites e estados financeiros.
 - `src/pages/*`: páginas e fluxos existentes.
 
 A auditoria encontrou acesso Dexie direto em `Settings.tsx` (consulta/transferência de categoria) e `Menu.tsx` (exclusão de produto), além do hook. Essa exceção antecede esta fase e deve ser considerada em futuras refatorações de serviços.
@@ -52,20 +53,30 @@ A configuração é atualizada em Configurações e aplicada ao salvar. As regra
 
 ## Persistência, migração e backup
 
-A base local chega à versão 3 do Dexie. A v3 mantém os stores e índices existentes, normaliza a configuração dos módulos de cada registro `restaurant` e marca instalações com configurações existentes como já iniciadas. Instalações novas recebem `module-setup-complete=false` e passam pelo assistente inicial. A migração não limpa ou substitui configurações nem pedidos.
+A base local está na versão 4 do Dexie. A v3 manteve os stores e índices existentes, normalizou a configuração dos módulos e marcou instalações antigas como já iniciadas. A v4 mantém os stores, adiciona índice de `paymentStatus` e migra pedidos antigos sem trilha de recebimentos para `unverified`; pedidos sem valor devido ficam `paid`. Referências de mesa antigas recebem string vazia. Nenhum pedido ou store é apagado pela migração.
 
-Backups agora são exportados na versão 2. Importação continua aceitando versão 1 e aplica defaults modulares quando `modules` não existe; a substituição de dados permanece transacional e com confirmação já existente. Importar backup/restaurar demonstração não força novamente o assistente.
+Backups são exportados na versão 3. Importação aceita versões 1, 2 e 3. Backups legados sem ledger não inventam pagamentos: valores devidos são marcados como não conciliados, enquanto versões recentes são normalizadas a partir da trilha validada. A substituição de dados continua transacional e com a confirmação já existente. A revisão de código/build não substitui teste manual em banco real; manter cópia externa antes de testar migração/importação.
 
-Ao desativar canal/módulo relevante depois da configuração inicial, o serviço verifica pedidos em andamento e bloqueia a operação até sua conclusão/cancelamento. Desativar não apaga registros. Na configuração inicial, a verificação de pedidos abertos é dispensada para permitir escolher canais antes do início da operação; os pedidos seedados nesse primeiro uso são dados de demonstração.
+## Pedido, andamento e recebimentos — fase 2
+
+O `Order` existente continua sendo o centro do fluxo para presencial/mesa, balcão, delivery e retirada. O status operacional (`new`, `preparing`, `ready`, `out_for_delivery`, `completed`, `cancelled`) é independente do status financeiro (`pending`, `partially_paid`, `paid`, `unverified`). O andamento existente não foi duplicado.
+
+`tableReference` é texto local manual de até 40 caracteres e só pode ser gravado em pedido presencial quando Mesas está habilitado. Não há cadastro de mesas, mapa de salão, ocupação, comanda nem reserva; essas funções ficam para a fase 4.
+
+`payments` armazena cada recebimento confirmado (`id`, método, valor em centavos e data ISO). Dinheiro no PDV registra como recebido até o total do pedido quando o valor informado cobre a venda; Pix/crédito/débito só registram recebimento com confirmação explícita. O troco informado não é somado como receita. No detalhe, o operador pode registrar recebimentos parciais; o serviço valida saldo positivo, limite do pedido e proteção de pedidos cancelados. Histórico legado requer confirmação manual de conciliação antes de adicionar recebimento.
+
+No Financeiro, vendas continuam sendo reconhecidas pela data de conclusão e receitas/custos calculados usam pedidos concluídos. O quadro de formas de pagamento apresenta valores brutos do ledger pela data efetiva do registro. Pendências e pedidos legados não conciliados são expostos separadamente. Não há suporte a reembolso/estorno no ledger; valores exibidos como recebidos são brutos e reversões externas devem ser conciliadas fora do app. O CSV separa status operacional, estado financeiro, modalidade, mesa, forma informada, recebimentos e valor recebido.
+
+Os recebimentos são registros locais de confirmação humana: não são gateway, conciliação bancária ou comprovante de liquidação. Dados não sincronizam e não constituem autorização multiusuário.
 
 ## Pedido de balcão na fase 1
 
-O tipo de modalidade ganhou `counter`, com preço/fotografia já preservados no modelo atual. O formulário apresenta apenas modalidades habilitadas. Balcão não exige nome ou contato e recebe um identificador legível local (“Venda no balcão”) quando o nome é omitido. Delivery requer nome e endereço; retirada requer nome/identificação; telefone é opcional. Essa extensão habilita a configuração e o bloqueio de canais, mas não substitui a reestruturação de pedidos prevista na fase 2.
+O tipo de modalidade ganhou `counter`, com preço/fotografia já preservados no modelo atual. O formulário apresenta apenas modalidades habilitadas. Balcão não exige nome ou contato e recebe um identificador legível local (“Venda no balcão”) quando o nome é omitido. Delivery requer nome e endereço; retirada requer nome/identificação; telefone é opcional. A fase 2 preserva esse comportamento e acrescenta o ledger desacoplado do andamento operacional.
 
 ## Responsividade e deploy
 
-O CSS existente usa breakpoints em torno de 400, 540, 600, 760 e 1050 px; o menu lateral muda em telas menores. Os novos cartões de seleção quebram para uma coluna até 600 px. O build continua sendo `tsc -b && vite build`; a configuração existente de Vercel não foi alterada.
+O CSS existente usa breakpoints em torno de 400, 540, 600, 760 e 1050 px; o menu lateral muda em telas menores. Novos controles e estados financeiros seguem os componentes existentes e incluem regras para telas estreitas e modo escuro; não houve inspeção interativa visual nesta fase. O build continua sendo `tsc -b && vite build`; a configuração existente de Vercel não foi alterada.
 
 ## Testes e limitações
 
-`npm test` executa testes nativos do Node para defaults/normalização, canais disponíveis, dependências e navegação. `npm run build` valida TypeScript e bundle. A sessão validou compilação e regras isoladas, mas não executou uma inspeção interativa de navegador/tablet; a migração também não foi exercitada em IndexedDB real automatizado nesta fase. Controles locais de interface não são autorização segura multiusuário; backend e autenticação real permanecem futuros.
+`npm test` executa testes nativos do Node para defaults/normalização, dependências/canais/navegação e regras de pagamentos divididos, saldo, estados, legado e limite de recebimentos. `npm run build` valida TypeScript e bundle. A sessão validou compilação e regras isoladas, mas não executou inspeção interativa de navegador/tablet nem migração em IndexedDB real automatizada. Controles locais de interface não são autorização segura multiusuário; backend, gateway, estornos e autenticação real permanecem fora do escopo.
