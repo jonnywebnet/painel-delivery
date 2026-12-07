@@ -1,37 +1,16 @@
 import type { ReactNode, SVGProps } from 'react';
 
-export type IconName =
-  | 'grid'
-  | 'menu'
-  | 'receipt'
-  | 'star'
-  | 'settings'
-  | 'search'
-  | 'plus'
-  | 'logout'
-  | 'arrow'
-  | 'clock'
-  | 'trend'
-  | 'more'
-  | 'edit'
-  | 'trash'
-  | 'close'
-  | 'check'
-  | 'chevron';
-
-interface IconProps extends SVGProps<SVGSVGElement> {
-  name: IconName;
-}
+export type IconName = 'grid' | 'menu' | 'receipt' | 'star' | 'settings' | 'search' | 'plus' | 'logout' | 'arrow' | 'clock' | 'trend' | 'more' | 'edit' | 'trash' | 'close' | 'check' | 'chevron' | 'users' | 'wallet' | 'cart' | 'store' | 'chart' | 'bell' | 'copy' | 'download' | 'upload' | 'filter' | 'truck';
+interface IconProps extends SVGProps<SVGSVGElement> { name: IconName }
 
 export default function Icon({ name, ...props }: IconProps) {
   const common = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, strokeWidth: 1.8 };
-
   const paths: Record<IconName, ReactNode> = {
     grid: <><rect x="3" y="3" width="7" height="7" rx="1" {...common} /><rect x="14" y="3" width="7" height="7" rx="1" {...common} /><rect x="3" y="14" width="7" height="7" rx="1" {...common} /><rect x="14" y="14" width="7" height="7" rx="1" {...common} /></>,
     menu: <><path d="M4 6h16M4 12h16M4 18h16" {...common} /></>,
     receipt: <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" {...common} /><path d="M9 8h6M9 12h6" {...common} /></>,
     star: <path d="m12 3 2.78 5.63 6.22.9-4.5 4.38 1.06 6.2L12 17.2l-5.56 2.91 1.06-6.2L3 9.53l6.22-.9L12 3Z" {...common} />,
-    settings: <><circle cx="12" cy="12" r="3" {...common} /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.04 1.56V21.6h-2v-.08a1.7 1.7 0 0 0-1.04-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 9.4 15a1.7 1.7 0 0 0-1.56-1.04H7.75v-2h.09A1.7 1.7 0 0 0 9.4 10.9a1.7 1.7 0 0 0-.34-1.88L9 8.96l1.42-1.42.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1.04-1.56V6.3h2v.08a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.04h.09v2h-.09A1.7 1.7 0 0 0 19.4 15Z" {...common} /></>,
+    settings: <><circle cx="12" cy="12" r="3" {...common} /><path d="m19 13 .1.1 1.1 1.8-1.5 1.5-1.8-1.1a7 7 0 0 1-1.2.5L15.4 18h-2.2l-.4-2.2a7 7 0 0 1-1.2-.5l-1.8 1.1-1.5-1.5 1.1-1.8a7 7 0 0 1-.5-1.2L6.7 11.5V9.3l2.2-.4a7 7 0 0 1 .5-1.2L8.3 5.9l1.5-1.5 1.8 1.1a7 7 0 0 1 1.2-.5l.4-2.2h2.2l.4 2.2a7 7 0 0 1 1.2.5l1.8-1.1 1.5 1.5-1.1 1.8a7 7 0 0 1 .5 1.2l2.2.4v2.2l-2.2.4a7 7 0 0 1-.5 1.2Z" {...common} transform="translate(-1 -1)" /></>,
     search: <><circle cx="10.8" cy="10.8" r="6.5" {...common} /><path d="m16 16 4.5 4.5" {...common} /></>,
     plus: <><path d="M12 5v14M5 12h14" {...common} /></>,
     logout: <><path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9" {...common} /></>,
@@ -44,7 +23,17 @@ export default function Icon({ name, ...props }: IconProps) {
     close: <><path d="M6 6l12 12M18 6 6 18" {...common} /></>,
     check: <path d="m5 12 4.5 4.5L19 7" {...common} />,
     chevron: <path d="m8 10 4 4 4-4" {...common} />,
+    users: <><circle cx="9" cy="8" r="3" {...common} /><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v1" {...common} /></>,
+    wallet: <><rect x="3" y="5" width="18" height="15" rx="2" {...common} /><path d="M3 9h18M16 14h2" {...common} /></>,
+    cart: <><path d="M3 4h2l2.5 11h10L20 8H6M9 19h.01M17 19h.01" {...common} /></>,
+    store: <><path d="M4 10v10h16V10M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" {...common} /><path d="M9 20v-6h6v6" {...common} /></>,
+    chart: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" {...common} /></>,
+    bell: <><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" {...common} /></>,
+    copy: <><rect x="8" y="8" width="12" height="12" rx="2" {...common} /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" {...common} /></>,
+    download: <><path d="M12 3v12m-5-5 5 5 5-5M4 20h16" {...common} /></>,
+    upload: <><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5" {...common} /></>,
+    filter: <><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z" {...common} /></>,
+    truck: <><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7" {...common} /><circle cx="7" cy="19" r="1.5" {...common} /><circle cx="18" cy="19" r="1.5" {...common} /></>,
   };
-
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" {...props}>{paths[name]}</svg>;
 }
